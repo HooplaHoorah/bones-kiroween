@@ -1,0 +1,150 @@
+import { Announcer } from './announcer';
+export class BonesStateMachine {
+    steps;
+    currentStepId;
+    evidence;
+    status = 'idle';
+    announcer;
+    activeTimerId = null;
+    transitionCount = 0;
+    constructor(config, announcer) {
+        this.steps = config.steps;
+        this.currentStepId = config.initialStepId;
+        this.evidence = { ...(config.initialEvidence || {}) };
+        this.announcer = announcer || new Announcer(config.onAnnounce);
+        if (config.onAnnounce && !announcer) {
+            this.announcer.subscribe(config.onAnnounce);
+        }
+    }
+    start() {
+        if (this.status === 'playing')
+            return;
+        this.status = 'playing';
+        this.emitCurrentStepAnnouncement();
+    }
+    getCurrentStep() {
+        const step = this.steps[this.currentStepId];
+        if (!step) {
+            throw new Error(`Step not found: ${this.currentStepId}`);
+        }
+        return step;
+    }
+    getEvidence() {
+        return this.evidence;
+    }
+    getStatus() {
+        return this.status;
+    }
+    getAnnouncer() {
+        return this.announcer;
+    }
+    getTransitionCount() {
+        return this.transitionCount;
+    }
+    getAvailableChoices() {
+        const step = this.getCurrentStep();
+        return step.choices.filter((choice) => this.isChoiceAvailable(choice));
+    }
+    isChoiceAvailable(choice) {
+        if (!choice.evidenceRequired)
+            return true;
+        for (const [key, val] of Object.entries(choice.evidenceRequired)) {
+            if (this.evidence[key] !== val) {
+                return false;
+            }
+        }
+        return true;
+    }
+    selectChoice(choiceId) {
+        if (this.status !== 'playing')
+            return false;
+        const currentStep = this.getCurrentStep();
+        const choice = currentStep.choices.find((c) => c.id === choiceId);
+        if (!choice) {
+            this.announcer.announce('Invalid choice selected.', { priority: 'assertive' });
+            return false;
+        }
+        if (!this.isChoiceAvailable(choice)) {
+            const reason = choice.disabledReason || 'That action is not available right now.';
+            this.announcer.announce(reason, { priority: 'assertive' });
+            return false;
+        }
+        // Apply evidence modification
+        if (choice.evidenceProvided) {
+            this.evidence = {
+                ...this.evidence,
+                ...choice.evidenceProvided,
+            };
+        }
+        this.clearTimer();
+        this.transitionCount++;
+        this.currentStepId = choice.targetStepId;
+        const nextStep = this.getCurrentStep();
+        if (nextStep.isTerminal) {
+            this.status = 'completed';
+        }
+        this.emitCurrentStepAnnouncement();
+        return true;
+    }
+    selectChoiceByIndex(index) {
+        const choices = this.getAvailableChoices();
+        if (index >= 0 && index < choices.length) {
+            return this.selectChoice(choices[index].id);
+        }
+        this.announcer.announce(`Option ${index + 1} is not available.`, { priority: 'assertive' });
+        return false;
+    }
+    repeatLast() {
+        const step = this.getCurrentStep();
+        const choicesText = this.getAvailableChoices()
+            .map((c, i) => `${i + 1}: ${c.label}`)
+            .join('. ');
+        const fullMessage = `${step.description} Available choices: ${choicesText || 'None.'}`;
+        this.announcer.announce(fullMessage, {
+            priority: 'assertive',
+            spokenText: fullMessage,
+            soundCue: step.soundCue,
+        });
+    }
+    togglePause() {
+        if (this.status === 'playing') {
+            this.status = 'paused';
+            this.clearTimer();
+            this.announcer.announce('Game paused.', { priority: 'assertive' });
+            return true;
+        }
+        else if (this.status === 'paused') {
+            this.status = 'playing';
+            this.announcer.announce('Game resumed.', { priority: 'assertive' });
+            this.startTimerIfNeeded();
+            return true;
+        }
+        return false;
+    }
+    emitCurrentStepAnnouncement() {
+        const step = this.getCurrentStep();
+        const availableChoices = this.getAvailableChoices();
+        const choicesText = availableChoices.map((c, i) => `Press ${i + 1} to ${c.label}`).join('. ');
+        const fullText = choicesText ? `${step.description} ${choicesText}` : step.description;
+        this.announcer.announce(fullText, {
+            priority: 'polite',
+            spokenText: step.spokenCue || fullText,
+            soundCue: step.soundCue,
+        });
+        this.startTimerIfNeeded();
+    }
+    startTimerIfNeeded() {
+        const step = this.getCurrentStep();
+        if (!step.timer || this.status !== 'playing')
+            return;
+        this.activeTimerId = setTimeout(() => {
+            this.selectChoice(step.timer.timeoutStepId);
+        }, step.timer.durationSeconds * 1000);
+    }
+    clearTimer() {
+        if (this.activeTimerId) {
+            clearTimeout(this.activeTimerId);
+            this.activeTimerId = null;
+        }
+    }
+}

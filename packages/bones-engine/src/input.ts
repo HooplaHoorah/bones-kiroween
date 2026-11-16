@@ -8,7 +8,7 @@ export interface InputHandlerOptions {
 export class KeyboardInputRouter {
   private sm: BonesStateMachine;
   private options: InputHandlerOptions;
-  private keyListener: ((event: KeyboardEvent) => void) | null = null;
+  private keyListener: EventListener | null = null;
 
   constructor(sm: BonesStateMachine, options: InputHandlerOptions = {}) {
     this.sm = sm;
