@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Test outputs
+test-results/
+playwright-report/
+
+# OS and Editor metadata
+.DS_Store
+Thumbs.db
+*.local
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# Never ignore .kiro/
+!.kiro/

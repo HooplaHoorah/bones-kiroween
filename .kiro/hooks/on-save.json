@@ -1,0 +1,17 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Verify tests and accessibility on save",
+      "description": "Runs unit tests, fast-check property tests, and axe-core accessibility checks on changes in packages/ or apps/",
+      "trigger": "PostFileSave",
+      "matcher": "(packages|apps)/.*\\.(ts|tsx|html|css)$",
+      "enabled": true,
+      "timeout": 60,
+      "action": {
+        "type": "command",
+        "command": "npm test"
+      }
+    }
+  ]
+}

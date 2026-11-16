@@ -1,0 +1,32 @@
+{
+  "name": "bones-kiroween",
+  "version": "0.1.0",
+  "private": true,
+  "description": "BONES — Accessibility-first horror game engine and interactive experiences for Kiroween 2026",
+  "author": "Richard Allan Morgan <richard@hooplahoorah.com>",
+  "license": "MIT",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=@bones/echo-manor",
+    "build": "npm run build --workspaces --if-present",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:properties": "vitest run tests/properties",
+    "test:a11y": "vitest run tests/accessibility"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.1",
+    "axe-core": "^4.10.2",
+    "@types/node": "^22.10.1",
+    "@vitest/coverage-v8": "^2.1.8",
+    "fast-check": "^3.23.1",
+    "jsdom": "^25.0.1",
+    "playwright": "^1.49.0",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.1",
+    "vitest": "^2.1.8"
+  }
+}
