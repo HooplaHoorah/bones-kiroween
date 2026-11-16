@@ -2,6 +2,8 @@ import { BonesStateMachine } from './state-machine';
 export interface InputHandlerOptions {
     onQuit?: () => void;
     onHelp?: () => void;
+    onMute?: () => void;
+    onRestart?: () => void;
 }
 export declare class KeyboardInputRouter {
     private sm;

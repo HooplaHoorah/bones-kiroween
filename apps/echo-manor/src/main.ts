@@ -91,6 +91,24 @@ function renderChoices(): void {
   });
 }
 
+const muteBtn = document.getElementById('mute-btn') as HTMLButtonElement;
+const repeatBtn = document.getElementById('repeat-btn') as HTMLButtonElement;
+const restartBtn = document.getElementById('restart-btn') as HTMLButtonElement;
+
+function toggleMute(): void {
+  const isMuted = audio.toggleMute();
+  if (muteBtn) {
+    muteBtn.setAttribute('aria-pressed', isMuted ? 'true' : 'false');
+    muteBtn.textContent = isMuted ? 'Unmute Audio (M)' : 'Mute Audio (M)';
+  }
+  const statusMsg = isMuted ? 'Audio cues muted. Captions and screen reader speech remain active.' : 'Audio cues unmuted.';
+  stateMachine.getAnnouncer().announce(statusMsg, { priority: 'assertive' });
+}
+
+function handleRestart(): void {
+  stateMachine.restart();
+}
+
 function startGame(): void {
   audio.init();
 
@@ -104,13 +122,19 @@ function startGame(): void {
   inputRouter = new KeyboardInputRouter(stateMachine, {
     onHelp: () => {
       stateMachine.getAnnouncer().announce(
-        'Echo Manor controls: Press 1 or 2 to choose your action. Press R to hear the room again. Press P to pause.',
+        'Echo Manor controls: Press numbers to choose your action. Press R to hear the room again. Press M to toggle audio cues. Press X to restart.',
         { priority: 'assertive' }
       );
     },
+    onMute: toggleMute,
+    onRestart: handleRestart,
   });
 
   inputRouter.attach(window);
+
+  muteBtn?.addEventListener('click', toggleMute);
+  repeatBtn?.addEventListener('click', () => stateMachine.repeatLast());
+  restartBtn?.addEventListener('click', handleRestart);
 
   appendLog('Echo Manor session initialized. NVDA and keyboard ready.', 'info');
   stateMachine.start();

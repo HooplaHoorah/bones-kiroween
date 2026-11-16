@@ -31,6 +31,25 @@ export class KeyboardInputRouter {
                 this.sm.togglePause();
                 return;
             }
+            // Mute / unmute audio (M)
+            if (key === 'm') {
+                e.preventDefault();
+                if (this.options.onMute) {
+                    this.options.onMute();
+                }
+                return;
+            }
+            // Restart game (X)
+            if (key === 'x') {
+                e.preventDefault();
+                if (this.options.onRestart) {
+                    this.options.onRestart();
+                }
+                else {
+                    this.sm.restart();
+                }
+                return;
+            }
             // Help (H)
             if (key === 'h') {
                 e.preventDefault();

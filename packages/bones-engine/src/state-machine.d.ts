@@ -1,6 +1,7 @@
 import { Announcer } from './announcer';
 import { EngineConfig, EngineStatus, Step, Choice } from './types';
 export declare class BonesStateMachine<TEvidence extends Record<string, unknown> = Record<string, unknown>> {
+    private config;
     private steps;
     private currentStepId;
     private evidence;
@@ -9,6 +10,7 @@ export declare class BonesStateMachine<TEvidence extends Record<string, unknown>
     private activeTimerId;
     private transitionCount;
     constructor(config: EngineConfig<TEvidence>, announcer?: Announcer);
+    restart(): void;
     start(): void;
     getCurrentStep(): Step<TEvidence>;
     getEvidence(): Readonly<TEvidence>;

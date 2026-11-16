@@ -2,6 +2,7 @@ export class AudioManager {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private sfxGain: GainNode | null = null;
+  private isMuted: boolean = false;
 
   public init(): void {
     if (this.ctx) return;
@@ -9,7 +10,7 @@ export class AudioManager {
     this.ctx = new AudioContextClass();
     
     this.masterGain = this.ctx.createGain();
-    this.masterGain.gain.setValueAtTime(0.7, this.ctx.currentTime);
+    this.masterGain.gain.setValueAtTime(this.isMuted ? 0 : 0.7, this.ctx.currentTime);
     this.masterGain.connect(this.ctx.destination);
 
     this.sfxGain = this.ctx.createGain();
@@ -18,8 +19,20 @@ export class AudioManager {
     this.sfxGain.connect(this.masterGain);
   }
 
+  public toggleMute(): boolean {
+    this.isMuted = !this.isMuted;
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setValueAtTime(this.isMuted ? 0 : 0.7, this.ctx.currentTime);
+    }
+    return this.isMuted;
+  }
+
+  public getIsMuted(): boolean {
+    return this.isMuted;
+  }
+
   public playLeftKeyGlint(): void {
-    if (!this.ctx || !this.sfxGain) return;
+    if (this.isMuted || !this.ctx || !this.sfxGain) return;
     if (this.ctx.state === 'suspended') {
       this.ctx.resume();
     }
@@ -52,7 +65,7 @@ export class AudioManager {
   }
 
   public playKeyPickup(): void {
-    if (!this.ctx || !this.sfxGain) return;
+    if (this.isMuted || !this.ctx || !this.sfxGain) return;
     if (this.ctx.state === 'suspended') {
       this.ctx.resume();
     }
@@ -80,7 +93,7 @@ export class AudioManager {
   }
 
   public playDoorEscape(): void {
-    if (!this.ctx || !this.sfxGain) return;
+    if (this.isMuted || !this.ctx || !this.sfxGain) return;
     if (this.ctx.state === 'suspended') {
       this.ctx.resume();
     }

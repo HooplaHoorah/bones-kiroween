@@ -2,6 +2,7 @@ import { Announcer } from './announcer';
 import { EngineConfig, EngineStatus, Step, Choice } from './types';
 
 export class BonesStateMachine<TEvidence extends Record<string, unknown> = Record<string, unknown>> {
+  private config: EngineConfig<TEvidence>;
   private steps: Record<string, Step<TEvidence>>;
   private currentStepId: string;
   private evidence: TEvidence;
@@ -11,6 +12,7 @@ export class BonesStateMachine<TEvidence extends Record<string, unknown> = Recor
   private transitionCount: number = 0;
 
   constructor(config: EngineConfig<TEvidence>, announcer?: Announcer) {
+    this.config = config;
     this.steps = config.steps;
     this.currentStepId = config.initialStepId;
     this.evidence = { ...(config.initialEvidence || {}) } as TEvidence;
@@ -19,6 +21,15 @@ export class BonesStateMachine<TEvidence extends Record<string, unknown> = Recor
     if (config.onAnnounce && !announcer) {
       this.announcer.subscribe(config.onAnnounce);
     }
+  }
+
+  public restart(): void {
+    this.clearTimer();
+    this.currentStepId = this.config.initialStepId;
+    this.evidence = { ...(this.config.initialEvidence || {}) } as TEvidence;
+    this.status = 'playing';
+    this.transitionCount++;
+    this.emitCurrentStepAnnouncement();
   }
 
   public start(): void {

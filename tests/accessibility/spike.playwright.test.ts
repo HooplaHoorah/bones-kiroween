@@ -1,0 +1,107 @@
+// @vitest-environment node
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { chromium, Browser, Page } from 'playwright';
+import { createServer, ViteDevServer } from 'vite';
+import { AxeBuilder } from '@axe-core/playwright';
+import path from 'path';
+
+describe('Echo Manor Complete Playwright Spike Keyboard Flow', () => {
+  let server: ViteDevServer;
+  let browser: Browser;
+  let page: Page;
+  let serverUrl: string;
+
+  beforeAll(async () => {
+    // Start Vite dev server for Echo Manor
+    server = await createServer({
+      configFile: path.resolve(__dirname, '../../apps/echo-manor/vite.config.ts'),
+      root: path.resolve(__dirname, '../../apps/echo-manor'),
+      server: { port: 5180 },
+    });
+    await server.listen();
+    serverUrl = 'http://localhost:5180';
+
+    browser = await chromium.launch({ headless: true });
+    const context = await browser.newContext();
+    page = await context.newPage();
+  }, 30000);
+
+  afterAll(async () => {
+    await browser?.close();
+    await server?.close();
+  });
+
+  it('runs complete keyboard spike: wrong door -> repeat -> key -> door -> escape -> mute -> restart', async () => {
+    await page.goto(serverUrl);
+
+    // Initial axe check on start screen
+    const initialAxe = await new AxeBuilder({ page }).analyze();
+    const criticalViolations = initialAxe.violations.filter(
+      (v) => v.impact === 'critical' || v.impact === 'serious'
+    );
+    expect(criticalViolations).toEqual([]);
+
+    const liveAnnouncer = page.locator('#aria-live-announcer');
+    const captionDisplay = page.locator('#caption-display');
+    const muteBtn = page.locator('#mute-btn');
+
+    // 1. Keyboard Start: press Enter on Start button
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(200);
+
+    // Verify room 1 introduction announcement
+    expect(await captionDisplay.textContent()).toContain('You wake on cold stone tiles');
+    expect(await captionDisplay.textContent()).toContain('A key glints to your left');
+    expect(await liveAnnouncer.textContent()).toContain('A key glints to your left');
+
+    // 2. Wrong Door First: Press 1 ('Try to open the oak door')
+    await page.keyboard.press('Digit1');
+    await page.waitForTimeout(200);
+    expect(await captionDisplay.textContent()).toContain('door is locked tight');
+    expect(await captionDisplay.textContent()).toContain('To your left, the silver key continues to glint');
+    expect(await liveAnnouncer.textContent()).toContain('door is locked tight');
+
+    // 3. Repeat Last: Press R
+    await page.keyboard.press('KeyR');
+    await page.waitForTimeout(200);
+    expect(await liveAnnouncer.textContent()).toContain('door is locked tight');
+
+    // 4. Pick up the key: Press 1 ('Pick up the key to your left')
+    await page.keyboard.press('Digit1');
+    await page.waitForTimeout(200);
+    expect(await captionDisplay.textContent()).toContain('You reach down to your left and grasp the cold silver key');
+    expect(await liveAnnouncer.textContent()).toContain('Key acquired. A heavy wooden door stands before you');
+
+    // 5. Open the door with key: Press 1 ('Insert the key and open the door')
+    await page.keyboard.press('Digit1');
+    await page.waitForTimeout(200);
+    expect(await captionDisplay.textContent()).toContain('The key slides into the lock and turns with a resonant click');
+    expect(await liveAnnouncer.textContent()).toContain('You escaped the first room');
+
+    // 6. Test Muted Mode: Press M
+    await page.keyboard.press('KeyM');
+    await page.waitForTimeout(200);
+    expect(await muteBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(await liveAnnouncer.textContent()).toContain('Audio cues muted');
+
+    // Toggle mute off: Press M
+    await page.keyboard.press('KeyM');
+    await page.waitForTimeout(200);
+    expect(await muteBtn.getAttribute('aria-pressed')).toBe('false');
+    expect(await liveAnnouncer.textContent()).toContain('Audio cues unmuted');
+
+    // 7. Restart: Press X (Restart Game)
+    await page.keyboard.press('KeyX');
+    await page.waitForTimeout(200);
+    expect(await captionDisplay.textContent()).toContain('You wake on cold stone tiles');
+    expect(await captionDisplay.textContent()).toContain('A key glints to your left');
+    expect(await liveAnnouncer.textContent()).toContain('A key glints to your left');
+
+    // 8. Run final axe accessibility audit in game screen
+    const gameAxe = await new AxeBuilder({ page }).analyze();
+    const gameCritical = gameAxe.violations.filter(
+      (v) => v.impact === 'critical' || v.impact === 'serious'
+    );
+    expect(gameCritical).toEqual([]);
+  }, 45000);
+});

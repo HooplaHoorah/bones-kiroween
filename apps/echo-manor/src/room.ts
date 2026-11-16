@@ -19,15 +19,15 @@ export const echoManorSpikeSteps: Record<string, Step<EchoManorEvidence>> = {
     },
     choices: [
       {
+        id: 'try_door_locked',
+        label: 'Try to open the oak door',
+        targetStepId: 'room1_locked_door',
+      },
+      {
         id: 'pickup_key',
         label: 'Pick up the key to your left',
         targetStepId: 'room1_key_taken',
         evidenceProvided: { hasKey: true },
-      },
-      {
-        id: 'try_door_locked',
-        label: 'Try to open the oak door',
-        targetStepId: 'room1_locked_door',
       },
     ],
   },
@@ -87,7 +87,14 @@ export const echoManorSpikeSteps: Record<string, Step<EchoManorEvidence>> = {
     },
     isTerminal: true,
     outcomeType: 'victory',
-    choices: [],
+    choices: [
+      {
+        id: 'restart_game',
+        label: 'Restart experience',
+        targetStepId: 'room1_intro',
+        evidenceProvided: { hasKey: false, doorInspected: false },
+      },
+    ],
   },
 };
 

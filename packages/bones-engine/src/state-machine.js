@@ -1,5 +1,6 @@
 import { Announcer } from './announcer';
 export class BonesStateMachine {
+    config;
     steps;
     currentStepId;
     evidence;
@@ -8,6 +9,7 @@ export class BonesStateMachine {
     activeTimerId = null;
     transitionCount = 0;
     constructor(config, announcer) {
+        this.config = config;
         this.steps = config.steps;
         this.currentStepId = config.initialStepId;
         this.evidence = { ...(config.initialEvidence || {}) };
@@ -15,6 +17,14 @@ export class BonesStateMachine {
         if (config.onAnnounce && !announcer) {
             this.announcer.subscribe(config.onAnnounce);
         }
+    }
+    restart() {
+        this.clearTimer();
+        this.currentStepId = this.config.initialStepId;
+        this.evidence = { ...(this.config.initialEvidence || {}) };
+        this.status = 'playing';
+        this.transitionCount++;
+        this.emitCurrentStepAnnouncement();
     }
     start() {
         if (this.status === 'playing')
