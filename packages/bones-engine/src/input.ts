@@ -22,32 +22,43 @@ export class KeyboardInputRouter {
 
     this.keyListener = (event: Event) => {
       const e = event as KeyboardEvent;
-      const key = e.key.toLowerCase();
+      const key = (e.key || '').toLowerCase();
+      const code = e.code || '';
 
-      // Number keys 1-9
+      const isKey = (char: string) => key === char.toLowerCase() || code === `Key${char.toUpperCase()}`;
+
+      // Number keys 1-9 (handles key and code)
+      let num = -1;
       if (key >= '1' && key <= '9') {
+        num = parseInt(key, 10);
+      } else if (code.startsWith('Digit') && code.length === 6) {
+        num = parseInt(code.charAt(5), 10);
+      } else if (code.startsWith('Numpad') && code.length === 7) {
+        num = parseInt(code.charAt(6), 10);
+      }
+
+      if (num >= 1 && num <= 9) {
         e.preventDefault();
-        const index = parseInt(key, 10) - 1;
-        this.sm.selectChoiceByIndex(index);
+        this.sm.selectChoiceByIndex(num - 1);
         return;
       }
 
       // Repeat last announcement (R)
-      if (key === 'r') {
+      if (isKey('r')) {
         e.preventDefault();
         this.sm.repeatLast();
         return;
       }
 
       // Pause / resume (P)
-      if (key === 'p') {
+      if (isKey('p')) {
         e.preventDefault();
         this.sm.togglePause();
         return;
       }
 
       // Mute / unmute audio (M)
-      if (key === 'm') {
+      if (isKey('m')) {
         e.preventDefault();
         if (this.options.onMute) {
           this.options.onMute();
@@ -56,7 +67,7 @@ export class KeyboardInputRouter {
       }
 
       // Restart game (X)
-      if (key === 'x') {
+      if (isKey('x')) {
         e.preventDefault();
         if (this.options.onRestart) {
           this.options.onRestart();
@@ -67,7 +78,7 @@ export class KeyboardInputRouter {
       }
 
       // Help (H)
-      if (key === 'h') {
+      if (isKey('h')) {
         e.preventDefault();
         if (this.options.onHelp) {
           this.options.onHelp();
@@ -81,7 +92,7 @@ export class KeyboardInputRouter {
       }
 
       // Quit (Q)
-      if (key === 'q') {
+      if (isKey('q')) {
         e.preventDefault();
         if (this.options.onQuit) {
           this.options.onQuit();

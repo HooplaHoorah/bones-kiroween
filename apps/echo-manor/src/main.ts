@@ -107,13 +107,16 @@ function toggleMute(): void {
 
 function handleRestart(): void {
   stateMachine.restart();
+  gameSection.focus();
 }
 
 function startGame(): void {
+  if (startSection.style.display === 'none') return;
   audio.init();
 
   startSection.style.display = 'none';
   gameSection.style.display = 'block';
+  gameSection.focus();
 
   const config = createEchoManorSpikeConfig();
   stateMachine = new BonesStateMachine<EchoManorEvidence>(config);
@@ -138,6 +141,19 @@ function startGame(): void {
 
   appendLog('Echo Manor session initialized. NVDA and keyboard ready.', 'info');
   stateMachine.start();
+  gameSection.focus();
 }
 
 startBtn.addEventListener('click', startGame);
+
+window.addEventListener('keydown', (e) => {
+  if (startSection.style.display !== 'none') {
+    if (e.key === 'Enter' || e.key === ' ' || e.code === 'Enter' || e.code === 'Space') {
+      e.preventDefault();
+      startGame();
+    }
+  }
+});
+
+// Ensure initial focus on the start button for screen readers
+startBtn.focus();
