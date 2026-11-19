@@ -10,7 +10,7 @@ export const echoManorSpikeSteps: Record<string, Step<EchoManorEvidence>> = {
     id: 'room1_intro',
     title: 'The Cold Foyer',
     description: 'You wake on cold stone tiles. The air smells of damp moss and old velvet. A heavy oak door stands locked before you. A key glints to your left.',
-    spokenCue: 'You wake on cold stone tiles. A key glints to your left.',
+    spokenCue: 'The Cold Foyer. You wake on cold stone tiles. A key glints to your left.',
     soundCue: {
       id: 'cue_key_glint',
       name: 'Key Glint',

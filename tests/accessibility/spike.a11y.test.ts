@@ -4,6 +4,7 @@ import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { BonesStateMachine } from '@bones/engine';
 import { createEchoManorSpikeConfig, EchoManorEvidence } from '../../apps/echo-manor/src/room';
+import { updateLiveAnnouncer } from '../../apps/echo-manor/src/main';
 
 describe('Accessibility & Spike Flow Tests', () => {
   let container: HTMLElement;
@@ -39,6 +40,25 @@ describe('Accessibility & Spike Flow Tests', () => {
     expect(liveRegion).not.toBeNull();
     expect(liveRegion?.getAttribute('aria-live')).toBe('polite');
     expect(liveRegion?.getAttribute('aria-atomic')).toBe('true');
+  });
+
+  it('verifies two identical announcements in a row both reach the live region by clearing then setting', async () => {
+    const liveRegion = document.getElementById('aria-live-announcer') as HTMLElement;
+    expect(liveRegion).not.toBeNull();
+
+    // 1. First announcement
+    updateLiveAnnouncer('The door is locked tight. A key glints to your left.');
+    expect(liveRegion.textContent).toBe('');
+    await new Promise((r) => setTimeout(r, 60));
+    expect(liveRegion.textContent).toBe('The door is locked tight. A key glints to your left.');
+
+    // 2. Second identical announcement (repeat)
+    updateLiveAnnouncer('The door is locked tight. A key glints to your left.');
+    // Verified that it clears immediately to guarantee NVDA mutation trigger
+    expect(liveRegion.textContent).toBe('');
+    await new Promise((r) => setTimeout(r, 60));
+    // Verified that it updates with the verbatim text
+    expect(liveRegion.textContent).toBe('The door is locked tight. A key glints to your left.');
   });
 
   it('completes the full spike sequence: intro -> key -> door -> escaped', () => {

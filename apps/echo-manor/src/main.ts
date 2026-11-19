@@ -23,20 +23,36 @@ function appendLog(text: string, type: 'speech' | 'cue' | 'info' = 'info'): void
   eventLog.scrollTop = eventLog.scrollHeight;
 }
 
+let liveRegionTimer: ReturnType<typeof setTimeout> | null = null;
+
+export function updateLiveAnnouncer(text: string): void {
+  const el = document.getElementById('aria-live-announcer');
+  if (!el) return;
+  // Clear region immediately so identical announcements (repeats via R)
+  // force a new DOM mutation event for NVDA/Chromium
+  el.textContent = '';
+  if (liveRegionTimer) {
+    clearTimeout(liveRegionTimer);
+  }
+  liveRegionTimer = setTimeout(() => {
+    el.textContent = text;
+  }, 50);
+}
+
 function handleAnnouncement(announcement: Announcement): void {
-  // Update room title
+  // Visual room title only (static aria-label on game-section prevents double speaking)
   const roomTitleEl = document.getElementById('room-title');
   if (roomTitleEl && stateMachine) {
     roomTitleEl.textContent = stateMachine.getCurrentStep().title;
   }
 
-  // 1. Update single polite live region for NVDA / Screen reader
-  // Changing innerText triggers NVDA speech without duplicate buffering
-  liveAnnouncer.textContent = announcement.spokenText || announcement.text;
+  // 1. Update single polite live region for NVDA / Screen reader with clear-then-set
+  const textToSpeak = announcement.spokenText || announcement.text;
+  updateLiveAnnouncer(textToSpeak);
 
   // 2. Update visible captions
   captionDisplay.textContent = announcement.text;
-  appendLog(`SPOKEN: ${announcement.spokenText || announcement.text}`, 'speech');
+  appendLog(`SPOKEN: ${textToSpeak}`, 'speech');
 
   // 3. Trigger sound cues
   if (announcement.soundCue) {
@@ -122,7 +138,6 @@ function toggleMute(): void {
 
 function handleRestart(): void {
   stateMachine.restart();
-  gameSection.focus();
 }
 
 function startGame(): void {
@@ -131,6 +146,7 @@ function startGame(): void {
 
   startSection.style.display = 'none';
   gameSection.style.display = 'block';
+  // Move focus once into role="application" container on Begin to activate NVDA Focus Mode
   gameSection.focus();
 
   const config = createEchoManorSpikeConfig();
@@ -160,13 +176,12 @@ function startGame(): void {
 
   appendLog('Echo Manor session initialized. NVDA and keyboard ready.', 'info');
   stateMachine.start();
-  gameSection.focus();
 }
 
-startBtn.addEventListener('click', startGame);
+startBtn?.addEventListener('click', startGame);
 
 window.addEventListener('keydown', (e) => {
-  if (startSection.style.display !== 'none') {
+  if (startSection && startSection.style.display !== 'none') {
     if (e.key === 'Enter' || e.key === ' ' || e.code === 'Enter' || e.code === 'Space') {
       e.preventDefault();
       startGame();
@@ -175,4 +190,4 @@ window.addEventListener('keydown', (e) => {
 });
 
 // Ensure initial focus on the start button for screen readers
-startBtn.focus();
+startBtn?.focus();

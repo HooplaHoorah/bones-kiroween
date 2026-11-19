@@ -62,15 +62,30 @@ function playPatternCues(): void {
   );
 }
 
+let liveRegionTimer: ReturnType<typeof setTimeout> | null = null;
+
+export function updateLiveAnnouncer(text: string): void {
+  const el = document.getElementById('aria-live-announcer');
+  if (!el) return;
+  el.textContent = '';
+  if (liveRegionTimer) {
+    clearTimeout(liveRegionTimer);
+  }
+  liveRegionTimer = setTimeout(() => {
+    el.textContent = text;
+  }, 50);
+}
+
 function handleAnnouncement(announcement: Announcement): void {
   const roomTitleEl = document.getElementById('room-title');
   if (roomTitleEl && stateMachine) {
     roomTitleEl.textContent = stateMachine.getCurrentStep().title;
   }
 
-  liveAnnouncer.textContent = announcement.spokenText || announcement.text;
+  const textToSpeak = announcement.spokenText || announcement.text;
+  updateLiveAnnouncer(textToSpeak);
   captionDisplay.textContent = announcement.text;
-  appendLog(`SPOKEN: ${announcement.spokenText || announcement.text}`, 'speech');
+  appendLog(`SPOKEN: ${textToSpeak}`, 'speech');
 
   if (announcement.soundCue) {
     appendLog(`AUDIO CUE: ${announcement.soundCue.name}`, 'cue');
