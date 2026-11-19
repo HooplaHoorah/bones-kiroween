@@ -6,31 +6,32 @@ import { AxeBuilder } from '@axe-core/playwright';
 import path from 'path';
 
 describe('Playwright End-to-End Keyboard Tests (real Chromium)', () => {
-  let echoServer: ViteDevServer;
-  let orchardServer: ViteDevServer;
+  let echoServer: ViteDevServer | undefined;
+  let orchardServer: ViteDevServer | undefined;
   let browser: Browser;
-  let echoUrl: string;
-  let orchardUrl: string;
+  const echoUrl = 'http://localhost:5173';
+  const orchardUrl = 'http://localhost:5174';
+
+  // Reuse an already-running dev server on the app's real port; otherwise start one there (strictPort).
+  async function ensureServer(app: 'echo-manor' | 'bone-orchard', url: string, port: number, title: string) {
+    try {
+      const res = await fetch(url);
+      if (res.ok && (await res.text()).includes(title)) return undefined;
+    } catch {
+      // not running, start below
+    }
+    const server = await createServer({
+      configFile: path.resolve(__dirname, `../../apps/${app}/vite.config.ts`),
+      root: path.resolve(__dirname, `../../apps/${app}`),
+      server: { port, strictPort: true },
+    });
+    await server.listen();
+    return server;
+  }
 
   beforeAll(async () => {
-    // Start Vite dev server for Echo Manor
-    echoServer = await createServer({
-      configFile: path.resolve(__dirname, '../../apps/echo-manor/vite.config.ts'),
-      root: path.resolve(__dirname, '../../apps/echo-manor'),
-      server: { port: 5180 },
-    });
-    await echoServer.listen();
-    echoUrl = 'http://localhost:5180';
-
-    // Start Vite dev server for Bone Orchard
-    orchardServer = await createServer({
-      configFile: path.resolve(__dirname, '../../apps/bone-orchard/vite.config.ts'),
-      root: path.resolve(__dirname, '../../apps/bone-orchard'),
-      server: { port: 5181 },
-    });
-    await orchardServer.listen();
-    orchardUrl = 'http://localhost:5181';
-
+    echoServer = await ensureServer('echo-manor', echoUrl, 5173, 'Echo Manor');
+    orchardServer = await ensureServer('bone-orchard', orchardUrl, 5174, 'Bone Orchard');
     browser = await chromium.launch({ headless: true });
   }, 35000);
 
@@ -284,6 +285,84 @@ describe('Playwright End-to-End Keyboard Tests (real Chromium)', () => {
     await page.waitForTimeout(200);
     expect(await muteBtn.getAttribute('aria-pressed')).toBe('false');
     expect(await liveAnnouncer.textContent()).toContain('Audio cues unmuted');
+
+    await context.close();
+  });
+
+  it('(f) Bone Orchard: R repeats the pattern with spoken + captioned pitch words, L describes the round, rounds 2-3 with a recoverable mistake and victory', async () => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.goto(orchardUrl);
+
+    const live = page.locator('#aria-live-announcer');
+    const caption = page.locator('#caption-display');
+    const gameSection = page.locator('#game-section');
+    const captionHas = (text: string) =>
+      page.waitForFunction(
+        (t) => (document.getElementById('caption-display')?.textContent || '').includes(t),
+        text,
+        { timeout: 5000 }
+      );
+    const press = async (key: string, wait = 150) => {
+      await page.keyboard.press(key);
+      await page.waitForTimeout(wait);
+    };
+
+    await press('Enter', 200);
+    await press('Digit1'); // Round 1 playback
+    const patternText = await live.textContent();
+    expect(patternText).toContain('Round 1 pattern: low, high, middle');
+    // Captions name every bell with its pitch word during playback
+    await captionHas('Low Bell (low)');
+    await captionHas('High Bell (high)');
+    await captionHas('Middle Bell (middle)');
+    // After playback the caption summarises the whole pattern with pitch words
+    await captionHas('Round 1 pattern complete: Low Bell (low), High Bell (high), Middle Bell (middle)');
+    // L describes the round and its controls
+    await press('KeyL');
+    expect(await live.textContent()).toContain('Round 1 of 3 pattern playback');
+    expect(await live.textContent()).toContain('Press M to mute');
+
+    // R repeats the pattern (not L's description), twice in a row, same text both times
+    await press('KeyR');
+    expect(await live.textContent()).toBe(patternText);
+    await captionHas('Low Bell (low)');
+    await press('KeyR');
+    expect(await live.textContent()).toBe(patternText);
+    await captionHas('Middle Bell (middle)');
+
+    // Round 1: enter 1-3-2
+    await press('Digit1');
+    for (const k of ['Digit1', 'Digit3', 'Digit2']) await press(k, 100);
+    await page.waitForTimeout(500);
+    expect(await live.textContent()).toContain('Press 1 to begin Round 2');
+
+    // Round 2: 4 bells, first attempt wrong, recover, then correct (2-1-3-2)
+    await press('Digit1');
+    expect(await live.textContent()).toContain('Round 2 pattern: middle, low, high, middle');
+    await press('Digit1');
+    for (const k of ['Digit1', 'Digit1', 'Digit1']) await press(k, 100);
+    expect(await caption.textContent()).toContain('[3 of 4]');
+    await press('Digit1', 600);
+    expect(await live.textContent()).toContain('Pattern incorrect');
+    await press('Digit1'); // retry -> playback
+    expect(await live.textContent()).toContain('Round 2 pattern');
+    await press('Digit1'); // -> input
+    for (const k of ['Digit2', 'Digit1', 'Digit3', 'Digit2']) await press(k, 100);
+    await page.waitForTimeout(500);
+    expect(await live.textContent()).toContain('Azure flame spreads');
+
+    // Round 3: 5 bells (3-2-1-2-3) -> final victory
+    await press('Digit1');
+    expect(await live.textContent()).toContain('Round 3 pattern: high, middle, low, middle, high');
+    await press('Digit1');
+    for (const k of ['Digit3', 'Digit2', 'Digit1', 'Digit2', 'Digit3']) await press(k, 100);
+    await page.waitForTimeout(500);
+    expect(await live.textContent()).toContain('Ritual complete!');
+    expect(await live.textContent()).toContain('You have mastered the Bone Orchard');
+
+    // Focus never left the application container
+    expect(await gameSection.evaluate((el) => el === document.activeElement)).toBe(true);
 
     await context.close();
   });
