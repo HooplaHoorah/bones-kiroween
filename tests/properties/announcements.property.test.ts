@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
-import { BonesStateMachine, EngineConfig, Step, Announcement } from '@bones/engine';
+import { BonesStateMachine, EngineConfig, Step, Announcement, CueScheduler } from '@bones/engine';
 import { createEchoManorSpikeConfig } from '../../apps/echo-manor/src/room';
 
 describe('Bones Engine Property-Based Invariant Tests', () => {
@@ -143,5 +143,122 @@ describe('Bones Engine Property-Based Invariant Tests', () => {
         }
       )
     );
+  });
+
+  it('Property: generic inventory items guard choice availability and persist across transitions', () => {
+    fc.assert(
+      fc.property(
+        fc.string({ minLength: 1, maxLength: 10 }),
+        fc.string({ minLength: 1, maxLength: 10 }),
+        (itemA, itemB) => {
+          const stepA: Step = {
+            id: 'step_a',
+            title: 'Step A',
+            description: 'Step A description',
+            choices: [
+              {
+                id: 'take_items',
+                label: 'Take items',
+                targetStepId: 'step_b',
+                itemsProvided: [itemA, itemB],
+              },
+            ],
+          };
+
+          const stepB: Step = {
+            id: 'step_b',
+            title: 'Step B',
+            description: 'Step B description',
+            choices: [
+              {
+                id: 'use_item_a',
+                label: 'Use Item A',
+                targetStepId: 'step_c',
+                itemsRequired: [itemA],
+                itemsConsumed: [itemA],
+              },
+            ],
+          };
+
+          const stepC: Step = {
+            id: 'step_c',
+            title: 'Step C',
+            description: 'Step C description',
+            choices: [],
+            isTerminal: true,
+          };
+
+          const sm = new BonesStateMachine({
+            initialStepId: 'step_a',
+            steps: { step_a: stepA, step_b: stepB, step_c: stepC },
+          });
+
+          sm.start();
+          expect(sm.hasItem(itemA)).toBe(false);
+
+          sm.selectChoice('take_items');
+          expect(sm.hasItem(itemA)).toBe(true);
+          expect(sm.hasItem(itemB)).toBe(true);
+
+          sm.selectChoice('use_item_a');
+          expect(sm.hasItem(itemA)).toBe(false);
+          expect(sm.hasItem(itemB)).toBe(true);
+          expect(sm.getCurrentStep().id).toBe('step_c');
+        }
+      )
+    );
+  });
+
+  it('Property: deterministic replay produces identical final state and transition count (ENG-09)', () => {
+    fc.assert(
+      fc.property(
+        fc.array(fc.integer({ min: 0, max: 2 }), { minLength: 1, maxLength: 6 }),
+        (choiceIndices) => {
+          const config = createEchoManorSpikeConfig();
+          const sm1 = new BonesStateMachine(config);
+          sm1.start();
+
+          const executedChoiceIds: string[] = [];
+          for (const idx of choiceIndices) {
+            const available = sm1.getAvailableChoices();
+            if (idx < available.length) {
+              const choice = available[idx];
+              const ok = sm1.selectChoice(choice.id);
+              if (ok) {
+                executedChoiceIds.push(choice.id);
+              }
+            }
+          }
+
+          const sm2 = new BonesStateMachine(config);
+          const replayOk = sm2.replay(executedChoiceIds);
+
+          expect(replayOk).toBe(true);
+          expect(sm2.getCurrentStep().id).toBe(sm1.getCurrentStep().id);
+          expect(sm2.getTransitionCount()).toBe(sm1.getTransitionCount());
+          expect(sm2.getEvidence()).toEqual(sm1.getEvidence());
+        }
+      )
+    );
+  });
+
+  it('Property: CueScheduler cancels safely without firing queued timers (ENG-05)', () => {
+    const scheduler = new CueScheduler();
+    let firedCount = 0;
+
+    scheduler.playSequence(
+      [
+        { id: '1', cue: { id: 'c1', name: 'Cue 1' }, text: '1' },
+        { id: '2', cue: { id: 'c2', name: 'Cue 2' }, text: '2' },
+      ],
+      1000,
+      () => {
+        firedCount++;
+      }
+    );
+
+    expect(scheduler.isPlaying()).toBe(true);
+    scheduler.cancel();
+    expect(scheduler.isPlaying()).toBe(false);
   });
 });

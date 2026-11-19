@@ -6,6 +6,7 @@ export class BonesStateMachine<TEvidence extends Record<string, unknown> = Recor
   private steps: Record<string, Step<TEvidence>>;
   private currentStepId: string;
   private evidence: TEvidence;
+  private inventory: Set<string>;
   private status: EngineStatus = 'idle';
   private announcer: Announcer;
   private activeTimerId: ReturnType<typeof setTimeout> | null = null;
@@ -16,6 +17,7 @@ export class BonesStateMachine<TEvidence extends Record<string, unknown> = Recor
     this.steps = config.steps;
     this.currentStepId = config.initialStepId;
     this.evidence = { ...(config.initialEvidence || {}) } as TEvidence;
+    this.inventory = new Set(config.initialInventory || []);
     this.announcer = announcer || new Announcer(config.onAnnounce);
 
     if (config.onAnnounce && !announcer) {
@@ -27,8 +29,9 @@ export class BonesStateMachine<TEvidence extends Record<string, unknown> = Recor
     this.clearTimer();
     this.currentStepId = this.config.initialStepId;
     this.evidence = { ...(this.config.initialEvidence || {}) } as TEvidence;
+    this.inventory = new Set(this.config.initialInventory || []);
     this.status = 'playing';
-    this.transitionCount++;
+    this.transitionCount = 0;
     this.emitCurrentStepAnnouncement();
   }
 
@@ -50,6 +53,22 @@ export class BonesStateMachine<TEvidence extends Record<string, unknown> = Recor
     return this.evidence;
   }
 
+  public getInventory(): readonly string[] {
+    return Array.from(this.inventory);
+  }
+
+  public hasItem(itemId: string): boolean {
+    return this.inventory.has(itemId);
+  }
+
+  public addItem(itemId: string): void {
+    this.inventory.add(itemId);
+  }
+
+  public removeItem(itemId: string): void {
+    this.inventory.delete(itemId);
+  }
+
   public getStatus(): EngineStatus {
     return this.status;
   }
@@ -68,10 +87,18 @@ export class BonesStateMachine<TEvidence extends Record<string, unknown> = Recor
   }
 
   public isChoiceAvailable(choice: Choice<TEvidence>): boolean {
-    if (!choice.evidenceRequired) return true;
-    for (const [key, val] of Object.entries(choice.evidenceRequired)) {
-      if ((this.evidence as Record<string, unknown>)[key] !== val) {
-        return false;
+    if (choice.evidenceRequired) {
+      for (const [key, val] of Object.entries(choice.evidenceRequired)) {
+        if ((this.evidence as Record<string, unknown>)[key] !== val) {
+          return false;
+        }
+      }
+    }
+    if (choice.itemsRequired) {
+      for (const item of choice.itemsRequired) {
+        if (!this.inventory.has(item)) {
+          return false;
+        }
       }
     }
     return true;
@@ -102,6 +129,18 @@ export class BonesStateMachine<TEvidence extends Record<string, unknown> = Recor
       };
     }
 
+    // Apply inventory modification
+    if (choice.itemsProvided) {
+      for (const item of choice.itemsProvided) {
+        this.inventory.add(item);
+      }
+    }
+    if (choice.itemsConsumed) {
+      for (const item of choice.itemsConsumed) {
+        this.inventory.delete(item);
+      }
+    }
+
     this.clearTimer();
     this.transitionCount++;
     this.currentStepId = choice.targetStepId;
@@ -112,6 +151,15 @@ export class BonesStateMachine<TEvidence extends Record<string, unknown> = Recor
     }
 
     this.emitCurrentStepAnnouncement();
+    return true;
+  }
+
+  public replay(choiceIds: string[]): boolean {
+    this.restart();
+    for (const id of choiceIds) {
+      const ok = this.selectChoice(id);
+      if (!ok) return false;
+    }
     return true;
   }
 

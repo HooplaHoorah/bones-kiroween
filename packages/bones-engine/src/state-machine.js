@@ -4,6 +4,7 @@ export class BonesStateMachine {
     steps;
     currentStepId;
     evidence;
+    inventory;
     status = 'idle';
     announcer;
     activeTimerId = null;
@@ -13,6 +14,7 @@ export class BonesStateMachine {
         this.steps = config.steps;
         this.currentStepId = config.initialStepId;
         this.evidence = { ...(config.initialEvidence || {}) };
+        this.inventory = new Set(config.initialInventory || []);
         this.announcer = announcer || new Announcer(config.onAnnounce);
         if (config.onAnnounce && !announcer) {
             this.announcer.subscribe(config.onAnnounce);
@@ -22,8 +24,9 @@ export class BonesStateMachine {
         this.clearTimer();
         this.currentStepId = this.config.initialStepId;
         this.evidence = { ...(this.config.initialEvidence || {}) };
+        this.inventory = new Set(this.config.initialInventory || []);
         this.status = 'playing';
-        this.transitionCount++;
+        this.transitionCount = 0;
         this.emitCurrentStepAnnouncement();
     }
     start() {
@@ -42,6 +45,18 @@ export class BonesStateMachine {
     getEvidence() {
         return this.evidence;
     }
+    getInventory() {
+        return Array.from(this.inventory);
+    }
+    hasItem(itemId) {
+        return this.inventory.has(itemId);
+    }
+    addItem(itemId) {
+        this.inventory.add(itemId);
+    }
+    removeItem(itemId) {
+        this.inventory.delete(itemId);
+    }
     getStatus() {
         return this.status;
     }
@@ -56,11 +71,18 @@ export class BonesStateMachine {
         return step.choices.filter((choice) => this.isChoiceAvailable(choice));
     }
     isChoiceAvailable(choice) {
-        if (!choice.evidenceRequired)
-            return true;
-        for (const [key, val] of Object.entries(choice.evidenceRequired)) {
-            if (this.evidence[key] !== val) {
-                return false;
+        if (choice.evidenceRequired) {
+            for (const [key, val] of Object.entries(choice.evidenceRequired)) {
+                if (this.evidence[key] !== val) {
+                    return false;
+                }
+            }
+        }
+        if (choice.itemsRequired) {
+            for (const item of choice.itemsRequired) {
+                if (!this.inventory.has(item)) {
+                    return false;
+                }
             }
         }
         return true;
@@ -86,6 +108,17 @@ export class BonesStateMachine {
                 ...choice.evidenceProvided,
             };
         }
+        // Apply inventory modification
+        if (choice.itemsProvided) {
+            for (const item of choice.itemsProvided) {
+                this.inventory.add(item);
+            }
+        }
+        if (choice.itemsConsumed) {
+            for (const item of choice.itemsConsumed) {
+                this.inventory.delete(item);
+            }
+        }
         this.clearTimer();
         this.transitionCount++;
         this.currentStepId = choice.targetStepId;
@@ -94,6 +127,15 @@ export class BonesStateMachine {
             this.status = 'completed';
         }
         this.emitCurrentStepAnnouncement();
+        return true;
+    }
+    replay(choiceIds) {
+        this.restart();
+        for (const id of choiceIds) {
+            const ok = this.selectChoice(id);
+            if (!ok)
+                return false;
+        }
         return true;
     }
     selectChoiceByIndex(index) {

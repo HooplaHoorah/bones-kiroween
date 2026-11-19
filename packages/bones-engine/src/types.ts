@@ -16,6 +16,9 @@ export interface Choice<TEvidence = Record<string, unknown>> {
   targetStepId: string;
   evidenceRequired?: Partial<TEvidence>;
   evidenceProvided?: Partial<TEvidence>;
+  itemsRequired?: string[];
+  itemsProvided?: string[];
+  itemsConsumed?: string[];
   disabledReason?: string;
 }
 
@@ -54,5 +57,6 @@ export interface EngineConfig<TEvidence = Record<string, unknown>> {
   initialStepId: string;
   steps: Record<string, Step<TEvidence>>;
   initialEvidence?: TEvidence;
+  initialInventory?: string[];
   onAnnounce?: AnnounceListener;
 }

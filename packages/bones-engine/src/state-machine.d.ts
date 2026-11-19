@@ -5,6 +5,7 @@ export declare class BonesStateMachine<TEvidence extends Record<string, unknown>
     private steps;
     private currentStepId;
     private evidence;
+    private inventory;
     private status;
     private announcer;
     private activeTimerId;
@@ -14,12 +15,17 @@ export declare class BonesStateMachine<TEvidence extends Record<string, unknown>
     start(): void;
     getCurrentStep(): Step<TEvidence>;
     getEvidence(): Readonly<TEvidence>;
+    getInventory(): readonly string[];
+    hasItem(itemId: string): boolean;
+    addItem(itemId: string): void;
+    removeItem(itemId: string): void;
     getStatus(): EngineStatus;
     getAnnouncer(): Announcer;
     getTransitionCount(): number;
     getAvailableChoices(): Choice<TEvidence>[];
     isChoiceAvailable(choice: Choice<TEvidence>): boolean;
     selectChoice(choiceId: string): boolean;
+    replay(choiceIds: string[]): boolean;
     selectChoiceByIndex(index: number): boolean;
     repeatLast(): Announcement | null;
     lookAround(): Announcement;
