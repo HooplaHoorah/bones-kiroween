@@ -5,34 +5,45 @@ import { createServer, ViteDevServer } from 'vite';
 import { AxeBuilder } from '@axe-core/playwright';
 import path from 'path';
 
-describe('Echo Manor Complete Playwright Spike Keyboard Flow', () => {
-  let server: ViteDevServer;
+describe('Playwright End-to-End Keyboard Tests (real Chromium)', () => {
+  let echoServer: ViteDevServer;
+  let orchardServer: ViteDevServer;
   let browser: Browser;
-  let page: Page;
-  let serverUrl: string;
+  let echoUrl: string;
+  let orchardUrl: string;
 
   beforeAll(async () => {
     // Start Vite dev server for Echo Manor
-    server = await createServer({
+    echoServer = await createServer({
       configFile: path.resolve(__dirname, '../../apps/echo-manor/vite.config.ts'),
       root: path.resolve(__dirname, '../../apps/echo-manor'),
       server: { port: 5180 },
     });
-    await server.listen();
-    serverUrl = 'http://localhost:5180';
+    await echoServer.listen();
+    echoUrl = 'http://localhost:5180';
+
+    // Start Vite dev server for Bone Orchard
+    orchardServer = await createServer({
+      configFile: path.resolve(__dirname, '../../apps/bone-orchard/vite.config.ts'),
+      root: path.resolve(__dirname, '../../apps/bone-orchard'),
+      server: { port: 5181 },
+    });
+    await orchardServer.listen();
+    orchardUrl = 'http://localhost:5181';
 
     browser = await chromium.launch({ headless: true });
-    const context = await browser.newContext();
-    page = await context.newPage();
-  }, 30000);
+  }, 35000);
 
   afterAll(async () => {
     await browser?.close();
-    await server?.close();
+    await echoServer?.close();
+    await orchardServer?.close();
   });
 
-  it('runs complete keyboard spike: wrong door -> repeat -> key -> door -> escape -> mute -> restart', async () => {
-    await page.goto(serverUrl);
+  it('Echo Manor: (a) Begin focused at load, (b) container focused after Begin, (c) full run through Room 2 escape', async () => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.goto(echoUrl);
 
     // Initial axe check on start screen
     const initialAxe = await new AxeBuilder({ page }).analyze();
@@ -47,18 +58,18 @@ describe('Echo Manor Complete Playwright Spike Keyboard Flow', () => {
     const startBtn = page.locator('#start-btn');
     const gameSection = page.locator('#game-section');
 
-    // Item 1 Check: Verify Begin button has focus on page load
+    // (a) Verify Begin button has focus on fresh page load
     expect(await startBtn.evaluate((el) => el === document.activeElement)).toBe(true);
 
-    // 1. Keyboard Start: press Enter on Start button
+    // (b) Keyboard Start: press Enter on Start button
     await page.keyboard.press('Enter');
     await page.waitForTimeout(200);
 
-    // Item 1 Check: Verify application container has focus after Begin and has role="application"
+    // (b) Verify application container has focus after Begin and has role="application"
     expect(await gameSection.evaluate((el) => el === document.activeElement)).toBe(true);
     expect(await gameSection.getAttribute('role')).toBe('application');
 
-    // Verify room 1 introduction announcement
+    // Room 1 introduction announcement
     expect(await captionDisplay.textContent()).toContain('You wake on cold stone tiles');
     expect(await captionDisplay.textContent()).toContain('A key glints to your left');
     expect(await liveAnnouncer.textContent()).toContain('A key glints to your left');
@@ -113,7 +124,7 @@ describe('Echo Manor Complete Playwright Spike Keyboard Flow', () => {
     expect(await captionDisplay.textContent()).toContain('lift the heavy iron latch');
     expect(await liveAnnouncer.textContent()).toContain('release the latch to your right');
 
-    // 9. Final Room 2 Escape: Press 1 ('Step through the archway into the moonlit courtyard')
+    // (c) 9. Final Room 2 Escape: Press 1 ('Step through the archway into the moonlit courtyard')
     await page.keyboard.press('Digit1');
     await page.waitForTimeout(200);
     expect(await captionDisplay.textContent()).toContain('Cold autumn wind fills your lungs');
@@ -138,11 +149,81 @@ describe('Echo Manor Complete Playwright Spike Keyboard Flow', () => {
     expect(await captionDisplay.textContent()).toContain('A key glints to your left');
     expect(await liveAnnouncer.textContent()).toContain('A key glints to your left');
 
-    // 8. Run final axe accessibility audit in game screen
+    // Final axe check in game screen
     const gameAxe = await new AxeBuilder({ page }).analyze();
-    const gameCritical = gameAxe.violations.filter(
+    const gameViolations = gameAxe.violations.filter(
       (v) => v.impact === 'critical' || v.impact === 'serious'
     );
-    expect(gameCritical).toEqual([]);
-  }, 45000);
+    expect(gameViolations).toEqual([]);
+
+    await context.close();
+  });
+
+  it('Bone Orchard: (a) Begin focused at load, (b) container focused after Begin, (d) round 1 completed by keyboard', async () => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.goto(orchardUrl);
+
+    // Initial axe check on start screen
+    const initialAxe = await new AxeBuilder({ page }).analyze();
+    const criticalViolations = initialAxe.violations.filter(
+      (v) => v.impact === 'critical' || v.impact === 'serious'
+    );
+    expect(criticalViolations).toEqual([]);
+
+    const liveAnnouncer = page.locator('#aria-live-announcer');
+    const captionDisplay = page.locator('#caption-display');
+    const startBtn = page.locator('#start-btn');
+    const gameSection = page.locator('#game-section');
+
+    // (a) Verify Begin button has focus on fresh load
+    expect(await startBtn.evaluate((el) => el === document.activeElement)).toBe(true);
+
+    // (b) Keyboard Start: press Enter on Start button
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(200);
+
+    // (b) Verify application container has focus after Begin and has role="application"
+    expect(await gameSection.evaluate((el) => el === document.activeElement)).toBe(true);
+    expect(await gameSection.getAttribute('role')).toBe('application');
+
+    // Verify Orchard intro
+    expect(await captionDisplay.textContent()).toContain('Three ancient spirit bells');
+    expect(await liveAnnouncer.textContent()).toContain('Bone Orchard');
+
+    // (d) Advance to Round 1 playback: Press 1
+    await page.keyboard.press('Digit1');
+    await page.waitForTimeout(200);
+    expect(await liveAnnouncer.textContent()).toContain('Round 1 pattern');
+
+    // Advance to pattern input: Press 1
+    await page.keyboard.press('Digit1');
+    await page.waitForTimeout(200);
+    expect(await liveAnnouncer.textContent()).toContain('Enter the 3-bell sequence');
+
+    // Strike sequence: 1 (Low Bell) -> 3 (High Bell) -> 2 (Mid Bell)
+    await page.keyboard.press('Digit1');
+    await page.waitForTimeout(100);
+    expect(await captionDisplay.textContent()).toContain('Low Bell');
+
+    await page.keyboard.press('Digit3');
+    await page.waitForTimeout(100);
+    expect(await captionDisplay.textContent()).toContain('High Bell');
+
+    await page.keyboard.press('Digit2');
+    await page.waitForTimeout(600); // Allow evaluation timeout
+
+    // Verify Round 1 cleared announcement
+    expect(await captionDisplay.textContent()).toContain('azure flame');
+    expect(await liveAnnouncer.textContent()).toContain('azure flame');
+
+    // Final axe check in game screen
+    const gameAxe = await new AxeBuilder({ page }).analyze();
+    const gameViolations = gameAxe.violations.filter(
+      (v) => v.impact === 'critical' || v.impact === 'serious'
+    );
+    expect(gameViolations).toEqual([]);
+
+    await context.close();
+  });
 });
