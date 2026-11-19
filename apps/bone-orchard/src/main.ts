@@ -45,6 +45,7 @@ function getExpectedPattern(): string[] {
 
 function playPatternCues(): void {
   scheduler.cancel();
+  if (playbackCompleteTimer) clearTimeout(playbackCompleteTimer);
   const pattern = getExpectedPattern();
   const round = getCurrentRound();
   const sequenceItems = pattern.map((cueId) => {
@@ -66,11 +67,23 @@ function playPatternCues(): void {
       appendLog(`CUE ${index + 1}/${pattern.length}: ${item.text}`, 'cue');
     },
     () => {
-      captionDisplay.textContent =
-        `Round ${round} pattern playback complete. Press 1 when ready to enter your sequence, or 2 to replay.`;
+      // The scheduler fires onComplete in the same tick as the last bell, which would hide the
+      // last bell's caption. Keep it visible for one interval, then summarise the whole pattern.
+      if (playbackCompleteTimer) clearTimeout(playbackCompleteTimer);
+      const playbackStepId = stateMachine.getCurrentStep().id;
+      playbackCompleteTimer = setTimeout(() => {
+        if (stateMachine.getCurrentStep().id !== playbackStepId) return;
+        const summary = pattern
+          .map((id) => `${ORCHARD_CUES[id].name} (${ORCHARD_CUES[id].pitchWord})`)
+          .join(', ');
+        captionDisplay.textContent =
+          `Round ${round} pattern complete: ${summary}. Press 1 when ready to enter your sequence, or 2 to replay.`;
+      }, 800);
     }
   );
 }
+
+let playbackCompleteTimer: ReturnType<typeof setTimeout> | null = null;
 
 let liveRegionTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -324,10 +337,25 @@ function startGame(): void {
 
   inputRouter.attach(window);
 
-  // Custom key router intercept for input mode (1, 2, 3, and R)
+  // R during playback always replays the pattern (not the last announcement, which may be L's description)
+  const PLAYBACK_REPLAY_CHOICE: Record<string, string> = {
+    round1_playback: 'replay_sequence',
+    round2_playback: 'replay_sequence2',
+    round3_playback: 'replay_sequence3',
+  };
+
+  // Custom key router intercept for input mode (1, 2, 3, and R) and R in playback
   window.addEventListener('keydown', (e) => {
     if (stateMachine) {
       const stepId = stateMachine.getCurrentStep().id;
+      const replayChoice = PLAYBACK_REPLAY_CHOICE[stepId];
+      if (replayChoice && ((e.key || '').toLowerCase() === 'r' || e.code === 'KeyR')) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        playerSequence = [];
+        stateMachine.selectChoice(replayChoice);
+        return;
+      }
       if (stepId === 'round1_input' || stepId === 'round2_input' || stepId === 'round3_input') {
         const key = (e.key || '').toLowerCase();
         const code = e.code || '';
@@ -368,7 +396,14 @@ function startGame(): void {
       stepId === 'round3_playback'
     ) {
       playerSequence = [];
-      playPatternCues();
+      const replayChoice = PLAYBACK_REPLAY_CHOICE[stepId.replace('_input', '_playback')];
+      if (stepId.endsWith('_input')) {
+        stateMachine.selectChoice(
+          stepId === 'round1_input' ? 'replay_pattern_help' : stepId === 'round2_input' ? 'replay_pattern_help2' : 'replay_pattern_help3'
+        );
+      } else if (replayChoice) {
+        stateMachine.selectChoice(replayChoice);
+      }
     } else {
       stateMachine.repeatLast();
     }
