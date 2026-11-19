@@ -47,9 +47,19 @@ export class Announcer {
     return announcement;
   }
 
+  public getLastAnnouncement(): Announcement | null {
+    if (this.history.length === 0) return null;
+    return this.history[this.history.length - 1];
+  }
+
   public repeatLast(): Announcement | null {
-    if (!this.lastSpoken) return null;
-    return this.announce(this.lastSpoken, { priority: 'assertive' });
+    const last = this.getLastAnnouncement();
+    if (!last) return null;
+    return this.announce(last.text, {
+      priority: 'assertive',
+      spokenText: last.spokenText,
+      soundCue: last.soundCue,
+    });
   }
 
   public getHistory(): readonly Announcement[] {

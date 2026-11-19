@@ -206,7 +206,7 @@
   </style>
 </head>
 <body>
-  <div class="container" role="application" aria-label="Echo Manor">
+  <div class="container">
     <header>
       <h1>ECHO MANOR</h1>
       <div class="badge">Accessibility-First Horror • Nov 18 Spike</div>
@@ -222,15 +222,16 @@
 
     <section id="start-section" class="card" aria-labelledby="start-title">
       <h2 id="start-title">Audio Initialization</h2>
-      <p>Echo Manor uses Web Audio and Screen Reader speech synthesis. Keyboard-only navigation is supported throughout.</p>
+      <p>Echo Manor uses your screen reader for speech and Web Audio for sound cues. Keyboard-only navigation is supported throughout.</p>
+      <p style="margin-top: 0.5rem; color: #ffd166;">Screen reader users: if keys don't respond, press NVDA+Space.</p>
       <div id="start-screen">
-        <button id="start-btn" autofocus>
+        <button id="start-btn" type="button" autofocus>
           Begin Experience (Press Enter or Space)
         </button>
       </div>
     </section>
 
-    <main id="game-section" class="card" style="display: none;" aria-labelledby="room-title" tabindex="-1">
+    <main id="game-section" class="card" style="display: none;" role="application" aria-label="Echo Manor" aria-labelledby="room-title" tabindex="-1">
       <h2 id="room-title">Room 1: The Cold Foyer</h2>
 
       <section aria-labelledby="captions-heading">
@@ -250,6 +251,7 @@
 
       <nav aria-label="Game shortcuts" class="controls-legend">
         <span><kbd>1</kbd>–<kbd>9</kbd> Select Action</span>
+        <span><kbd>L</kbd> Look Around</span>
         <span><kbd>R</kbd> Repeat Announcement</span>
         <span><kbd>M</kbd> Mute / Unmute Audio</span>
         <span><kbd>X</kbd> Restart Game</span>
@@ -258,11 +260,14 @@
       </nav>
 
       <section aria-label="Quick controls" style="display: flex; gap: 0.75rem; margin-top: 1rem; flex-wrap: wrap;">
-        <button id="mute-btn" class="choice-btn" style="width: auto; padding: 0.5rem 1rem; font-size: 0.95rem;" type="button" aria-pressed="false">
-          Mute Audio (M)
+        <button id="look-btn" class="choice-btn" style="width: auto; padding: 0.5rem 1rem; font-size: 0.95rem;" type="button">
+          Look Around (L)
         </button>
         <button id="repeat-btn" class="choice-btn" style="width: auto; padding: 0.5rem 1rem; font-size: 0.95rem;" type="button">
           Repeat (R)
+        </button>
+        <button id="mute-btn" class="choice-btn" style="width: auto; padding: 0.5rem 1rem; font-size: 0.95rem;" type="button" aria-pressed="false">
+          Mute Audio (M)
         </button>
         <button id="restart-btn" class="choice-btn" style="width: auto; padding: 0.5rem 1rem; font-size: 0.95rem;" type="button">
           Restart (X)

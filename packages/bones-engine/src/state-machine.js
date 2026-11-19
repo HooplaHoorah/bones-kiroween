@@ -105,14 +105,16 @@ export class BonesStateMachine {
         return false;
     }
     repeatLast() {
+        return this.announcer.repeatLast();
+    }
+    lookAround() {
         const step = this.getCurrentStep();
-        const choicesText = this.getAvailableChoices()
-            .map((c, i) => `${i + 1}: ${c.label}`)
-            .join('. ');
-        const fullMessage = `${step.description} Available choices: ${choicesText || 'None.'}`;
-        this.announcer.announce(fullMessage, {
-            priority: 'assertive',
-            spokenText: fullMessage,
+        const availableChoices = this.getAvailableChoices();
+        const choicesText = availableChoices.map((c, i) => `Press ${i + 1} to ${c.label}`).join('. ');
+        const fullText = choicesText ? `${step.description} Available choices: ${choicesText}` : step.description;
+        return this.announcer.announce(fullText, {
+            priority: 'polite',
+            spokenText: fullText,
             soundCue: step.soundCue,
         });
     }

@@ -4,6 +4,7 @@ export interface InputHandlerOptions {
     onHelp?: () => void;
     onMute?: () => void;
     onRestart?: () => void;
+    onLook?: () => void;
 }
 export declare class KeyboardInputRouter {
     private sm;

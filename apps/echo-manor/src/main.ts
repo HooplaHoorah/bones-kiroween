@@ -91,6 +91,7 @@ function renderChoices(): void {
   });
 }
 
+const lookBtn = document.getElementById('look-btn') as HTMLButtonElement;
 const muteBtn = document.getElementById('mute-btn') as HTMLButtonElement;
 const repeatBtn = document.getElementById('repeat-btn') as HTMLButtonElement;
 const restartBtn = document.getElementById('restart-btn') as HTMLButtonElement;
@@ -125,9 +126,12 @@ function startGame(): void {
   inputRouter = new KeyboardInputRouter(stateMachine, {
     onHelp: () => {
       stateMachine.getAnnouncer().announce(
-        'Echo Manor controls: Press numbers to choose your action. Press R to hear the room again. Press M to toggle audio cues. Press X to restart.',
+        'Echo Manor controls: Press numbers to choose your action. Press R to hear the last announcement verbatim. Press L to look around and hear the room description and choices. Press M to toggle audio cues. Press X to restart.',
         { priority: 'assertive' }
       );
+    },
+    onLook: () => {
+      stateMachine.lookAround();
     },
     onMute: toggleMute,
     onRestart: handleRestart,
@@ -135,6 +139,7 @@ function startGame(): void {
 
   inputRouter.attach(window);
 
+  lookBtn?.addEventListener('click', () => stateMachine.lookAround());
   muteBtn?.addEventListener('click', toggleMute);
   repeatBtn?.addEventListener('click', () => stateMachine.repeatLast());
   restartBtn?.addEventListener('click', handleRestart);

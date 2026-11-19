@@ -106,4 +106,42 @@ describe('Bones Engine Property-Based Invariant Tests', () => {
       })
     );
   });
+
+  it('Property: R output == last announcement text (verbatim repeat contract)', () => {
+    fc.assert(
+      fc.property(
+        fc.array(fc.integer({ min: 0, max: 2 }), { minLength: 0, maxLength: 8 }),
+        (choiceIndices) => {
+          const config = createEchoManorSpikeConfig();
+          const sm = new BonesStateMachine(config);
+          let lastAnnouncement: Announcement | null = null;
+
+          sm.getAnnouncer().subscribe((a) => {
+            lastAnnouncement = a;
+          });
+
+          sm.start();
+
+          for (const idx of choiceIndices) {
+            sm.selectChoiceByIndex(idx);
+          }
+
+          const targetToRepeat = lastAnnouncement;
+          expect(targetToRepeat).not.toBeNull();
+
+          let repeatedAnnouncement: Announcement | null = null;
+          const unsubscribe = sm.getAnnouncer().subscribe((a) => {
+            repeatedAnnouncement = a;
+          });
+
+          sm.repeatLast();
+          unsubscribe();
+
+          expect(repeatedAnnouncement).not.toBeNull();
+          expect(repeatedAnnouncement!.text).toBe(targetToRepeat!.text);
+          expect(repeatedAnnouncement!.spokenText).toBe(targetToRepeat!.spokenText);
+        }
+      )
+    );
+  });
 });

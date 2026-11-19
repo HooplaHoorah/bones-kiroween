@@ -30,6 +30,17 @@ export class KeyboardInputRouter {
                 this.sm.selectChoiceByIndex(num - 1);
                 return;
             }
+            // Look around (L)
+            if (isKey('l')) {
+                e.preventDefault();
+                if (this.options.onLook) {
+                    this.options.onLook();
+                }
+                else {
+                    this.sm.lookAround();
+                }
+                return;
+            }
             // Repeat last announcement (R)
             if (isKey('r')) {
                 e.preventDefault();
@@ -68,7 +79,7 @@ export class KeyboardInputRouter {
                     this.options.onHelp();
                 }
                 else {
-                    this.sm.getAnnouncer().announce('Keyboard controls: Press numbers 1 through 9 to choose an action. Press R to repeat the last announcement. Press P to pause or resume.', { priority: 'assertive' });
+                    this.sm.getAnnouncer().announce('Keyboard controls: Press numbers 1 through 9 to choose an action. Press R to repeat the last announcement verbatim. Press L to look around and hear the room description and choices. Press M to mute audio cues. Press X to restart. Press P to pause or resume.', { priority: 'assertive' });
                 }
                 return;
             }

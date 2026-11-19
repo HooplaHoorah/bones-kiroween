@@ -1,5 +1,5 @@
 import { Announcer } from './announcer';
-import { EngineConfig, EngineStatus, Step, Choice } from './types';
+import { EngineConfig, EngineStatus, Step, Choice, Announcement } from './types';
 export declare class BonesStateMachine<TEvidence extends Record<string, unknown> = Record<string, unknown>> {
     private config;
     private steps;
@@ -21,7 +21,8 @@ export declare class BonesStateMachine<TEvidence extends Record<string, unknown>
     isChoiceAvailable(choice: Choice<TEvidence>): boolean;
     selectChoice(choiceId: string): boolean;
     selectChoiceByIndex(index: number): boolean;
-    repeatLast(): void;
+    repeatLast(): Announcement | null;
+    lookAround(): Announcement;
     togglePause(): boolean;
     private emitCurrentStepAnnouncement;
     private startTimerIfNeeded;

@@ -10,6 +10,7 @@ export declare class Announcer {
         spokenText?: string;
         soundCue?: SoundCue;
     }): Announcement;
+    getLastAnnouncement(): Announcement | null;
     repeatLast(): Announcement | null;
     getHistory(): readonly Announcement[];
     clear(): void;

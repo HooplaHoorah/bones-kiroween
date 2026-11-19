@@ -1,5 +1,5 @@
 import { Announcer } from './announcer';
-import { EngineConfig, EngineStatus, Step, Choice } from './types';
+import { EngineConfig, EngineStatus, Step, Choice, Announcement } from './types';
 
 export class BonesStateMachine<TEvidence extends Record<string, unknown> = Record<string, unknown>> {
   private config: EngineConfig<TEvidence>;
@@ -124,16 +124,19 @@ export class BonesStateMachine<TEvidence extends Record<string, unknown> = Recor
     return false;
   }
 
-  public repeatLast(): void {
-    const step = this.getCurrentStep();
-    const choicesText = this.getAvailableChoices()
-      .map((c, i) => `${i + 1}: ${c.label}`)
-      .join('. ');
+  public repeatLast(): Announcement | null {
+    return this.announcer.repeatLast();
+  }
 
-    const fullMessage = `${step.description} Available choices: ${choicesText || 'None.'}`;
-    this.announcer.announce(fullMessage, {
-      priority: 'assertive',
-      spokenText: fullMessage,
+  public lookAround(): Announcement {
+    const step = this.getCurrentStep();
+    const availableChoices = this.getAvailableChoices();
+    const choicesText = availableChoices.map((c, i) => `Press ${i + 1} to ${c.label}`).join('. ');
+    const fullText = choicesText ? `${step.description} Available choices: ${choicesText}` : step.description;
+
+    return this.announcer.announce(fullText, {
+      priority: 'polite',
+      spokenText: fullText,
       soundCue: step.soundCue,
     });
   }

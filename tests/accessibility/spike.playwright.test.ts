@@ -44,10 +44,19 @@ describe('Echo Manor Complete Playwright Spike Keyboard Flow', () => {
     const liveAnnouncer = page.locator('#aria-live-announcer');
     const captionDisplay = page.locator('#caption-display');
     const muteBtn = page.locator('#mute-btn');
+    const startBtn = page.locator('#start-btn');
+    const gameSection = page.locator('#game-section');
+
+    // Item 1 Check: Verify Begin button has focus on page load
+    expect(await startBtn.evaluate((el) => el === document.activeElement)).toBe(true);
 
     // 1. Keyboard Start: press Enter on Start button
     await page.keyboard.press('Enter');
     await page.waitForTimeout(200);
+
+    // Item 1 Check: Verify application container has focus after Begin and has role="application"
+    expect(await gameSection.evaluate((el) => el === document.activeElement)).toBe(true);
+    expect(await gameSection.getAttribute('role')).toBe('application');
 
     // Verify room 1 introduction announcement
     expect(await captionDisplay.textContent()).toContain('You wake on cold stone tiles');
@@ -60,11 +69,18 @@ describe('Echo Manor Complete Playwright Spike Keyboard Flow', () => {
     expect(await captionDisplay.textContent()).toContain('door is locked tight');
     expect(await captionDisplay.textContent()).toContain('To your left, the silver key continues to glint');
     expect(await liveAnnouncer.textContent()).toContain('door is locked tight');
+    const lockedSpokenText = await liveAnnouncer.textContent();
 
-    // 3. Repeat Last: Press R
+    // 3. Repeat Last: Press R (verbatim repeat)
     await page.keyboard.press('KeyR');
     await page.waitForTimeout(200);
-    expect(await liveAnnouncer.textContent()).toContain('door is locked tight');
+    expect(await liveAnnouncer.textContent()).toBe(lockedSpokenText);
+
+    // 3b. Look Around: Press L (speaks room description and available choices)
+    await page.keyboard.press('KeyL');
+    await page.waitForTimeout(200);
+    expect(await liveAnnouncer.textContent()).toContain('Available choices:');
+    expect(await liveAnnouncer.textContent()).toContain('Pick up the key to your left');
 
     // 4. Pick up the key: Press 1 ('Pick up the key to your left')
     await page.keyboard.press('Digit1');
