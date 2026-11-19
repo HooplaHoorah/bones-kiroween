@@ -92,6 +92,11 @@ function handleAnnouncement(announcement: Announcement): void {
     roomTitleEl.textContent = stateMachine.getCurrentStep().title;
   }
 
+  const currentStep = stateMachine?.getCurrentStep();
+  if (currentStep && currentStep.id.includes('input')) {
+    scheduler.cancel();
+  }
+
   const textToSpeak = announcement.spokenText || announcement.text;
   updateLiveAnnouncer(textToSpeak);
   captionDisplay.textContent = announcement.text;
@@ -286,16 +291,33 @@ function startGame(): void {
   stateMachine = new BonesStateMachine<OrchardEvidence>(config);
   stateMachine.getAnnouncer().subscribe(handleAnnouncement);
 
+  function describeRoundAndControls(): void {
+    const step = stateMachine.getCurrentStep();
+    const round = getCurrentRound();
+    const pattern = getExpectedPattern();
+    if (step.id.includes('input')) {
+      stateMachine.getAnnouncer().announce(
+        `Round ${round} of 3. Enter the ${pattern.length}-bell pattern. Press 1 for Low Bell, 2 for Middle Bell, 3 for High Bell. Press R to repeat the pattern. Press M to mute audio cues. Press X to restart.`,
+        { priority: 'polite' }
+      );
+    } else if (step.id.includes('playback')) {
+      stateMachine.getAnnouncer().announce(
+        `Round ${round} of 3 pattern playback. ${step.description} Press 1 when ready to enter your sequence, or 2 to replay. Press M to mute audio cues. Press X to restart.`,
+        { priority: 'polite' }
+      );
+    } else {
+      stateMachine.lookAround();
+    }
+  }
+
   inputRouter = new KeyboardInputRouter(stateMachine, {
     onHelp: () => {
       stateMachine.getAnnouncer().announce(
-        'Bone Orchard controls: Listen to the pattern sequence. Press 1 for Low Bell, 2 for Mid Bell, 3 for High Bell. Press R to replay the pattern. Press M to mute audio cues. Press X to restart.',
+        'Bone Orchard controls: Listen to the spirit bell sequence. Press 1 for Low Bell, 2 for Middle Bell, 3 for High Bell. Press R to repeat the pattern. Press L to describe the round and controls. Press M to toggle audio cues. Press X to restart.',
         { priority: 'assertive' }
       );
     },
-    onLook: () => {
-      stateMachine.lookAround();
-    },
+    onLook: describeRoundAndControls,
     onMute: toggleMute,
     onRestart: handleRestart,
   });
@@ -333,7 +355,7 @@ function startGame(): void {
     }
   }, true);
 
-  lookBtn?.addEventListener('click', () => stateMachine.lookAround());
+  lookBtn?.addEventListener('click', describeRoundAndControls);
   muteBtn?.addEventListener('click', toggleMute);
   repeatBtn?.addEventListener('click', () => {
     const stepId = stateMachine?.getCurrentStep()?.id || '';

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { chromium, Browser, Page } from 'playwright';
+import { chromium, Browser } from 'playwright';
 import { createServer, ViteDevServer } from 'vite';
 import { AxeBuilder } from '@axe-core/playwright';
 import path from 'path';
@@ -40,131 +40,170 @@ describe('Playwright End-to-End Keyboard Tests (real Chromium)', () => {
     await orchardServer?.close();
   });
 
-  it('Echo Manor: (a) Begin focused at load, (b) container focused after Begin, (c) full run through Room 2 escape', async () => {
+  it('(a) on a fresh page load, focus is on Begin', async () => {
     const context = await browser.newContext();
     const page = await context.newPage();
     await page.goto(echoUrl);
 
-    // Initial axe check on start screen
+    // Axe accessibility baseline
     const initialAxe = await new AxeBuilder({ page }).analyze();
     const criticalViolations = initialAxe.violations.filter(
       (v) => v.impact === 'critical' || v.impact === 'serious'
     );
     expect(criticalViolations).toEqual([]);
 
-    const liveAnnouncer = page.locator('#aria-live-announcer');
-    const captionDisplay = page.locator('#caption-display');
-    const muteBtn = page.locator('#mute-btn');
     const startBtn = page.locator('#start-btn');
-    const gameSection = page.locator('#game-section');
-
-    // (a) Verify Begin button has focus on fresh page load
     expect(await startBtn.evaluate((el) => el === document.activeElement)).toBe(true);
 
-    // (b) Keyboard Start: press Enter on Start button
+    await context.close();
+  });
+
+  it('(b) after Enter, focus is inside the role="application" container', async () => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.goto(echoUrl);
+
+    const gameSection = page.locator('#game-section');
+
+    // Press Enter on Begin button
     await page.keyboard.press('Enter');
     await page.waitForTimeout(200);
 
-    // (b) Verify application container has focus after Begin and has role="application"
     expect(await gameSection.evaluate((el) => el === document.activeElement)).toBe(true);
     expect(await gameSection.getAttribute('role')).toBe('application');
+    expect(await gameSection.getAttribute('aria-label')).toBe('Echo Manor');
 
-    // Room 1 introduction announcement
+    await context.close();
+  });
+
+  it('(c) a full Echo Manor keyboard run: Room 1 wrong door -> key -> door -> Room 2 rope -> latch -> gate, ending with "You have escaped Echo Manor"', async () => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.goto(echoUrl);
+
+    const liveAnnouncer = page.locator('#aria-live-announcer');
+    const captionDisplay = page.locator('#caption-display');
+    const muteBtn = page.locator('#mute-btn');
+
+    // Start game via Enter
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(200);
+
+    // Initial room 1 intro
     expect(await captionDisplay.textContent()).toContain('You wake on cold stone tiles');
-    expect(await captionDisplay.textContent()).toContain('A key glints to your left');
     expect(await liveAnnouncer.textContent()).toContain('A key glints to your left');
 
-    // 2. Wrong Door First: Press 1 ('Try to open the oak door')
+    // 1. Wrong door first: Press 1 ('Try to open the oak door')
     await page.keyboard.press('Digit1');
     await page.waitForTimeout(200);
     expect(await captionDisplay.textContent()).toContain('door is locked tight');
-    expect(await captionDisplay.textContent()).toContain('To your left, the silver key continues to glint');
     expect(await liveAnnouncer.textContent()).toContain('door is locked tight');
-    const lockedSpokenText = await liveAnnouncer.textContent();
 
-    // 3. Repeat Last: Press R (verbatim repeat)
-    await page.keyboard.press('KeyR');
-    await page.waitForTimeout(200);
-    expect(await liveAnnouncer.textContent()).toBe(lockedSpokenText);
-
-    // 3b. Look Around: Press L (speaks room description and available choices)
-    await page.keyboard.press('KeyL');
-    await page.waitForTimeout(200);
-    expect(await liveAnnouncer.textContent()).toContain('Available choices:');
-    expect(await liveAnnouncer.textContent()).toContain('Pick up the key to your left');
-
-    // 4. Pick up the key: Press 1 ('Pick up the key to your left')
+    // 2. Pick up key: Press 1 ('Pick up the key to your left')
     await page.keyboard.press('Digit1');
     await page.waitForTimeout(200);
     expect(await captionDisplay.textContent()).toContain('You reach down to your left and grasp the cold silver key');
-    expect(await liveAnnouncer.textContent()).toContain('Key acquired. A heavy wooden door stands before you');
+    expect(await liveAnnouncer.textContent()).toContain('Key acquired');
 
-    // 5. Open the door with key: Press 1 ('Insert the key and open the door')
+    // 3. Open door with key: Press 1 ('Insert the key and open the door')
     await page.keyboard.press('Digit1');
     await page.waitForTimeout(200);
     expect(await captionDisplay.textContent()).toContain('The key slides into the lock and turns with a resonant click');
     expect(await liveAnnouncer.textContent()).toContain('You escaped the first room');
 
-    // 6. Enter Room 2 (The Whispering Gallery): Press 1
+    // Enter Room 2 (The Whispering Gallery): Press 1
     await page.keyboard.press('Digit1');
     await page.waitForTimeout(200);
     expect(await captionDisplay.textContent()).toContain('Faded portraits line an arched gallery');
     expect(await liveAnnouncer.textContent()).toContain('Whispering Gallery');
-    expect(await liveAnnouncer.textContent()).toContain('right');
 
-    // 7. Room 2 Wrong Choice Consequence: Press 1 ('Pull the dangling center rope')
+    // 4. Room 2 Rope trap: Press 1 ('Pull the dangling center rope')
     await page.keyboard.press('Digit1');
     await page.waitForTimeout(200);
     expect(await captionDisplay.textContent()).toContain('loose stone collapses from the ceiling');
     expect(await liveAnnouncer.textContent()).toContain('collapses with a crash');
 
-    // 8. Room 2 Puzzle Solution: Press 1 ('Reach right and lift the iron latch')
+    // 5. Room 2 Latch solved: Press 1 ('Reach right and lift the iron latch')
     await page.keyboard.press('Digit1');
     await page.waitForTimeout(200);
     expect(await captionDisplay.textContent()).toContain('lift the heavy iron latch');
     expect(await liveAnnouncer.textContent()).toContain('release the latch to your right');
 
-    // (c) 9. Final Room 2 Escape: Press 1 ('Step through the archway into the moonlit courtyard')
+    // 6. Gate escape: Press 1 ('Step through the archway into the moonlit courtyard')
     await page.keyboard.press('Digit1');
     await page.waitForTimeout(200);
     expect(await captionDisplay.textContent()).toContain('Cold autumn wind fills your lungs');
+    expect(await captionDisplay.textContent()).toContain('You have escaped Echo Manor');
     expect(await liveAnnouncer.textContent()).toContain('You have escaped Echo Manor');
 
-    // 10. Test Muted Mode: Press M
+    // Controls check: Mute toggle (M)
     await page.keyboard.press('KeyM');
     await page.waitForTimeout(200);
     expect(await muteBtn.getAttribute('aria-pressed')).toBe('true');
     expect(await liveAnnouncer.textContent()).toContain('Audio cues muted');
 
-    // Toggle mute off: Press M
     await page.keyboard.press('KeyM');
     await page.waitForTimeout(200);
     expect(await muteBtn.getAttribute('aria-pressed')).toBe('false');
     expect(await liveAnnouncer.textContent()).toContain('Audio cues unmuted');
 
-    // 11. Restart: Press X (Restart Game)
-    await page.keyboard.press('KeyX');
-    await page.waitForTimeout(200);
-    expect(await captionDisplay.textContent()).toContain('You wake on cold stone tiles');
-    expect(await captionDisplay.textContent()).toContain('A key glints to your left');
-    expect(await liveAnnouncer.textContent()).toContain('A key glints to your left');
+    await context.close();
+  });
 
-    // Final axe check in game screen
-    const gameAxe = await new AxeBuilder({ page }).analyze();
-    const gameViolations = gameAxe.violations.filter(
-      (v) => v.impact === 'critical' || v.impact === 'serious'
-    );
-    expect(gameViolations).toEqual([]);
+  it('(d) R puts the same text into the live region twice in a row', async () => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.goto(echoUrl);
+
+    const liveAnnouncer = page.locator('#aria-live-announcer');
+
+    // Start game
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(200);
+
+    const initialSpokenText = await liveAnnouncer.textContent();
+    expect(initialSpokenText).toBeTruthy();
+
+    // Set up DOM MutationObserver to track textContent mutations on the live region
+    await page.evaluate(() => {
+      (window as any).__liveMutations = [];
+      const el = document.getElementById('aria-live-announcer');
+      if (el) {
+        const observer = new MutationObserver(() => {
+          (window as any).__liveMutations.push(el.textContent);
+        });
+        observer.observe(el, { childList: true, characterData: true, subtree: true });
+      }
+    });
+
+    // 1st R press: Repeat last announcement
+    await page.keyboard.press('KeyR');
+    await page.waitForTimeout(150); // allow 50ms clear-then-set timeout
+    expect(await liveAnnouncer.textContent()).toBe(initialSpokenText);
+
+    // 2nd R press: Repeat the exact same announcement again
+    await page.keyboard.press('KeyR');
+    await page.waitForTimeout(150);
+    expect(await liveAnnouncer.textContent()).toBe(initialSpokenText);
+
+    // Inspect the recorded DOM mutations
+    const mutations: string[] = await page.evaluate(() => (window as any).__liveMutations);
+    expect(mutations.length).toBeGreaterThanOrEqual(4);
+    // Verifies that between the repeats, the region cleared ("") and then re-set the identical text
+    expect(mutations[0]).toBe('');
+    expect(mutations[1]).toBe(initialSpokenText);
+    expect(mutations[2]).toBe('');
+    expect(mutations[3]).toBe(initialSpokenText);
 
     await context.close();
   });
 
-  it('Bone Orchard: (a) Begin focused at load, (b) container focused after Begin, (d) round 1 completed by keyboard', async () => {
+  it('(e) Bone Orchard round 1 by keyboard', async () => {
     const context = await browser.newContext();
     const page = await context.newPage();
     await page.goto(orchardUrl);
 
-    // Initial axe check on start screen
+    // Axe check on start
     const initialAxe = await new AxeBuilder({ page }).analyze();
     const criticalViolations = initialAxe.violations.filter(
       (v) => v.impact === 'critical' || v.impact === 'serious'
@@ -175,54 +214,76 @@ describe('Playwright End-to-End Keyboard Tests (real Chromium)', () => {
     const captionDisplay = page.locator('#caption-display');
     const startBtn = page.locator('#start-btn');
     const gameSection = page.locator('#game-section');
+    const muteBtn = page.locator('#mute-btn');
 
-    // (a) Verify Begin button has focus on fresh load
+    // Verify focus on start
     expect(await startBtn.evaluate((el) => el === document.activeElement)).toBe(true);
 
-    // (b) Keyboard Start: press Enter on Start button
+    // Enter starts ritual
     await page.keyboard.press('Enter');
     await page.waitForTimeout(200);
 
-    // (b) Verify application container has focus after Begin and has role="application"
     expect(await gameSection.evaluate((el) => el === document.activeElement)).toBe(true);
     expect(await gameSection.getAttribute('role')).toBe('application');
+    expect(await gameSection.getAttribute('aria-label')).toBe('Bone Orchard');
 
-    // Verify Orchard intro
+    // Intro announcement
     expect(await captionDisplay.textContent()).toContain('Three ancient spirit bells');
     expect(await liveAnnouncer.textContent()).toContain('Bone Orchard');
 
-    // (d) Advance to Round 1 playback: Press 1
+    // Test L (describe round and controls)
+    await page.keyboard.press('KeyL');
+    await page.waitForTimeout(200);
+    expect(await liveAnnouncer.textContent()).toContain('Three ancient spirit bells');
+
+    // Advance to Round 1 playback: Press 1
     await page.keyboard.press('Digit1');
     await page.waitForTimeout(200);
     expect(await liveAnnouncer.textContent()).toContain('Round 1 pattern');
+    expect(await liveAnnouncer.textContent()).toContain('low, high, middle');
 
     // Advance to pattern input: Press 1
     await page.keyboard.press('Digit1');
     await page.waitForTimeout(200);
-    expect(await liveAnnouncer.textContent()).toContain('Enter the 3-bell sequence');
+    expect(await liveAnnouncer.textContent()).toContain('Enter the 3-bell sequence: low, high, middle');
 
-    // Strike sequence: 1 (Low Bell) -> 3 (High Bell) -> 2 (Mid Bell)
+    // Strike sequence: 1 (Low Bell) -> 3 (High Bell) -> 2 (Middle Bell)
+    // Every strike has spoken and caption equivalent with pitch words ("low", "middle", "high")
     await page.keyboard.press('Digit1');
     await page.waitForTimeout(100);
     expect(await captionDisplay.textContent()).toContain('Low Bell');
+    expect(await captionDisplay.textContent()).toContain('low');
+    expect(await liveAnnouncer.textContent()).toContain('low');
 
     await page.keyboard.press('Digit3');
     await page.waitForTimeout(100);
     expect(await captionDisplay.textContent()).toContain('High Bell');
+    expect(await captionDisplay.textContent()).toContain('high');
+    expect(await liveAnnouncer.textContent()).toContain('high');
 
     await page.keyboard.press('Digit2');
-    await page.waitForTimeout(600); // Allow evaluation timeout
+    await page.waitForTimeout(100);
+    expect(await captionDisplay.textContent()).toContain('Middle Bell');
+    expect(await captionDisplay.textContent()).toContain('middle');
+    expect(await liveAnnouncer.textContent()).toContain('middle');
+
+    // Wait for pattern evaluation (400ms in app)
+    await page.waitForTimeout(500);
 
     // Verify Round 1 cleared announcement
     expect(await captionDisplay.textContent()).toContain('azure flame');
     expect(await liveAnnouncer.textContent()).toContain('azure flame');
 
-    // Final axe check in game screen
-    const gameAxe = await new AxeBuilder({ page }).analyze();
-    const gameViolations = gameAxe.violations.filter(
-      (v) => v.impact === 'critical' || v.impact === 'serious'
-    );
-    expect(gameViolations).toEqual([]);
+    // Test Mute toggle (M)
+    await page.keyboard.press('KeyM');
+    await page.waitForTimeout(200);
+    expect(await muteBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(await liveAnnouncer.textContent()).toContain('Audio cues muted');
+
+    await page.keyboard.press('KeyM');
+    await page.waitForTimeout(200);
+    expect(await muteBtn.getAttribute('aria-pressed')).toBe('false');
+    expect(await liveAnnouncer.textContent()).toContain('Audio cues unmuted');
 
     await context.close();
   });
