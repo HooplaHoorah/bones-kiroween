@@ -1,6 +1,6 @@
 import { BonesStateMachine, KeyboardInputRouter, Announcement, CueScheduler } from '@bones/engine';
 import { OrchardAudio } from './audio';
-import { ORCHARD_CUES, ROUND_1_PATTERN } from './cues';
+import { ORCHARD_CUES, ROUND_PATTERNS } from './cues';
 import { createBoneOrchardConfig, OrchardEvidence } from './game';
 
 const audio = new OrchardAudio();
@@ -30,20 +30,30 @@ function appendLog(text: string, type: 'speech' | 'cue' | 'info' = 'info'): void
   eventLog.scrollTop = eventLog.scrollHeight;
 }
 
+function getCurrentRound(): number {
+  const stepId = stateMachine?.getCurrentStep()?.id || '';
+  if (stepId.startsWith('round1')) return 1;
+  if (stepId.startsWith('round2')) return 2;
+  if (stepId.startsWith('round3')) return 3;
+  return (stateMachine?.getEvidence()?.currentRound as number) || 1;
+}
+
+function getExpectedPattern(): string[] {
+  const round = getCurrentRound();
+  return ROUND_PATTERNS[round] || ROUND_PATTERNS[1];
+}
+
 function playPatternCues(): void {
   scheduler.cancel();
-  const sequenceItems = ROUND_1_PATTERN.map((cueId) => {
+  const pattern = getExpectedPattern();
+  const round = getCurrentRound();
+  const sequenceItems = pattern.map((cueId) => {
     const cue = ORCHARD_CUES[cueId];
     return {
       id: cue.id,
-      cue: {
-        id: cue.id,
-        name: cue.name,
-        pan: 0,
-        directionalText: 'center' as const,
-      },
-      text: `Bell Cue: ${cue.name} [Key ${cue.keyLabel}]`,
-      spokenText: cue.name,
+      cue,
+      text: `${cue.name} (${cue.pitchWord}) [Key ${cue.keyLabel}]`,
+      spokenText: `${cue.pitchWord} bell`,
     };
   });
 
@@ -52,12 +62,12 @@ function playPatternCues(): void {
     800,
     (item, index) => {
       audio.playCue(item.id);
-      captionDisplay.textContent = `[Pattern ${index + 1}/3] ${item.text}`;
-      appendLog(`CUE ${index + 1}/3: ${item.text}`, 'cue');
+      captionDisplay.textContent = `[Pattern ${index + 1}/${pattern.length}] ${item.text}`;
+      appendLog(`CUE ${index + 1}/${pattern.length}: ${item.text}`, 'cue');
     },
     () => {
       captionDisplay.textContent =
-        'Pattern playback complete. Press 1 when ready to enter your sequence, or 2 to replay.';
+        `Round ${round} pattern playback complete. Press 1 when ready to enter your sequence, or 2 to replay.`;
     }
   );
 }
@@ -89,11 +99,18 @@ function handleAnnouncement(announcement: Announcement): void {
 
   if (announcement.soundCue) {
     appendLog(`AUDIO CUE: ${announcement.soundCue.name}`, 'cue');
-    if (announcement.soundCue.id === 'cue_pattern_round1') {
+    if (
+      announcement.soundCue.id === 'cue_pattern_round1' ||
+      announcement.soundCue.id === 'cue_pattern_round2' ||
+      announcement.soundCue.id === 'cue_pattern_round3'
+    ) {
       playPatternCues();
     } else if (announcement.soundCue.id === 'cue_error_dissonance') {
       audio.playError();
-    } else if (announcement.soundCue.id === 'cue_orchard_success') {
+    } else if (
+      announcement.soundCue.id === 'cue_orchard_success' ||
+      announcement.soundCue.id === 'cue_orchard_victory'
+    ) {
       audio.playSuccess();
     }
   }
@@ -105,7 +122,11 @@ function renderChoices(): void {
   choicesContainer.innerHTML = '';
   const currentStep = stateMachine.getCurrentStep();
 
-  if (currentStep.id === 'round1_input') {
+  if (
+    currentStep.id === 'round1_input' ||
+    currentStep.id === 'round2_input' ||
+    currentStep.id === 'round3_input'
+  ) {
     renderInputMode();
     return;
   }
@@ -114,7 +135,7 @@ function renderChoices(): void {
   if (choices.length === 0) {
     if (currentStep.isTerminal) {
       const victoryItem = document.createElement('li');
-      victoryItem.textContent = 'Bone Orchard Round 1 Solved! Ethereal flame burns brightly.';
+      victoryItem.textContent = 'Bone Orchard Cleared! All headstones ignite with azure flame.';
       victoryItem.style.color = '#ffd166';
       victoryItem.style.fontWeight = 'bold';
       victoryItem.style.padding = '1rem';
@@ -147,20 +168,21 @@ function renderChoices(): void {
 }
 
 function renderInputMode(): void {
+  choicesContainer.innerHTML = '';
   const cues = [ORCHARD_CUES.bell_low, ORCHARD_CUES.bell_mid, ORCHARD_CUES.bell_high];
   cues.forEach((cue) => {
     const li = document.createElement('li');
     const btn = document.createElement('button');
     btn.className = 'choice-btn';
     btn.setAttribute('type', 'button');
-    btn.setAttribute('aria-label', `Strike ${cue.name}, Key ${cue.keyLabel}`);
+    btn.setAttribute('aria-label', `Strike ${cue.name} (${cue.pitchWord}), Key ${cue.keyLabel}`);
 
     const badge = document.createElement('span');
     badge.className = 'key-hint';
     badge.textContent = `[${cue.keyLabel}]`;
 
     btn.appendChild(badge);
-    btn.appendChild(document.createTextNode(`Strike ${cue.name}`));
+    btn.appendChild(document.createTextNode(`Strike ${cue.name} (${cue.pitchWord})`));
 
     btn.addEventListener('click', () => {
       handleStrikeInput(cue.id);
@@ -177,7 +199,14 @@ function renderInputMode(): void {
   replayBtnEl.textContent = 'Replay Expected Pattern [R]';
   replayBtnEl.addEventListener('click', () => {
     playerSequence = [];
-    stateMachine.selectChoice('replay_pattern_help');
+    const stepId = stateMachine.getCurrentStep().id;
+    if (stepId === 'round1_input') {
+      stateMachine.selectChoice('replay_pattern_help');
+    } else if (stepId === 'round2_input') {
+      stateMachine.selectChoice('replay_pattern_help2');
+    } else if (stepId === 'round3_input') {
+      stateMachine.selectChoice('replay_pattern_help3');
+    }
   });
   replayLi.appendChild(replayBtnEl);
   choicesContainer.appendChild(replayLi);
@@ -188,22 +217,37 @@ function handleStrikeInput(cueId: string): void {
   playerSequence.push(cueId);
 
   const cue = ORCHARD_CUES[cueId];
+  const round = getCurrentRound();
+  const pattern = getExpectedPattern();
   const stepNum = playerSequence.length;
-  const statusMsg = `Struck ${cue.name} (${stepNum} of 3)`;
+  const statusMsg = `Struck ${cue.name} (${cue.pitchWord}) [${stepNum} of ${pattern.length}]`;
+  const spokenMsg = `${cue.pitchWord} bell struck, ${stepNum} of ${pattern.length}`;
 
   captionDisplay.textContent = statusMsg;
   appendLog(`INPUT: ${statusMsg}`, 'cue');
-  liveAnnouncer.textContent = statusMsg;
+  updateLiveAnnouncer(spokenMsg);
 
-  if (playerSequence.length === ROUND_1_PATTERN.length) {
-    const isMatch = playerSequence.every((val, idx) => val === ROUND_1_PATTERN[idx]);
+  if (playerSequence.length === pattern.length) {
+    const isMatch = playerSequence.every((val, idx) => val === pattern[idx]);
     playerSequence = [];
 
     setTimeout(() => {
       if (isMatch) {
-        stateMachine.selectChoice('round1_success');
+        if (round === 1) {
+          stateMachine.selectChoice('round1_success');
+        } else if (round === 2) {
+          stateMachine.selectChoice('round2_success');
+        } else if (round === 3) {
+          stateMachine.selectChoice('round3_success');
+        }
       } else {
-        stateMachine.selectChoice('round1_retry');
+        if (round === 1) {
+          stateMachine.selectChoice('round1_retry');
+        } else if (round === 2) {
+          stateMachine.selectChoice('round2_retry');
+        } else if (round === 3) {
+          stateMachine.selectChoice('round3_retry');
+        }
       }
     }, 400);
   }
@@ -229,12 +273,14 @@ function handleRestart(): void {
 }
 
 function startGame(): void {
-  if (startSection.style.display === 'none') return;
+  if (startSection && startSection.style.display === 'none') return;
   audio.init();
 
-  startSection.style.display = 'none';
-  gameSection.style.display = 'block';
-  gameSection.focus();
+  if (startSection) startSection.style.display = 'none';
+  if (gameSection) {
+    gameSection.style.display = 'block';
+    gameSection.focus();
+  }
 
   const config = createBoneOrchardConfig();
   stateMachine = new BonesStateMachine<OrchardEvidence>(config);
@@ -256,23 +302,33 @@ function startGame(): void {
 
   inputRouter.attach(window);
 
-  // Custom key router intercept for input mode (1, 2, 3)
+  // Custom key router intercept for input mode (1, 2, 3, and R)
   window.addEventListener('keydown', (e) => {
-    if (stateMachine && stateMachine.getCurrentStep().id === 'round1_input') {
-      const key = e.key;
-      const code = e.code;
-      if (key === '1' || code === 'Digit1' || code === 'Numpad1') {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        handleStrikeInput('bell_low');
-      } else if (key === '2' || code === 'Digit2' || code === 'Numpad2') {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        handleStrikeInput('bell_mid');
-      } else if (key === '3' || code === 'Digit3' || code === 'Numpad3') {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        handleStrikeInput('bell_high');
+    if (stateMachine) {
+      const stepId = stateMachine.getCurrentStep().id;
+      if (stepId === 'round1_input' || stepId === 'round2_input' || stepId === 'round3_input') {
+        const key = (e.key || '').toLowerCase();
+        const code = e.code || '';
+        if (key === '1' || code === 'Digit1' || code === 'Numpad1') {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          handleStrikeInput('bell_low');
+        } else if (key === '2' || code === 'Digit2' || code === 'Numpad2') {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          handleStrikeInput('bell_mid');
+        } else if (key === '3' || code === 'Digit3' || code === 'Numpad3') {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          handleStrikeInput('bell_high');
+        } else if (key === 'r' || code === 'KeyR') {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          playerSequence = [];
+          if (stepId === 'round1_input') stateMachine.selectChoice('replay_pattern_help');
+          else if (stepId === 'round2_input') stateMachine.selectChoice('replay_pattern_help2');
+          else if (stepId === 'round3_input') stateMachine.selectChoice('replay_pattern_help3');
+        }
       }
     }
   }, true);
@@ -280,7 +336,15 @@ function startGame(): void {
   lookBtn?.addEventListener('click', () => stateMachine.lookAround());
   muteBtn?.addEventListener('click', toggleMute);
   repeatBtn?.addEventListener('click', () => {
-    if (stateMachine.getCurrentStep().id === 'round1_input' || stateMachine.getCurrentStep().id === 'round1_playback') {
+    const stepId = stateMachine?.getCurrentStep()?.id || '';
+    if (
+      stepId === 'round1_input' ||
+      stepId === 'round1_playback' ||
+      stepId === 'round2_input' ||
+      stepId === 'round2_playback' ||
+      stepId === 'round3_input' ||
+      stepId === 'round3_playback'
+    ) {
       playerSequence = [];
       playPatternCues();
     } else {
@@ -291,13 +355,13 @@ function startGame(): void {
 
   appendLog('Bone Orchard session initialized. NVDA and keyboard ready.', 'info');
   stateMachine.start();
-  gameSection.focus();
+  gameSection?.focus();
 }
 
-startBtn.addEventListener('click', startGame);
+startBtn?.addEventListener('click', startGame);
 
 window.addEventListener('keydown', (e) => {
-  if (startSection.style.display !== 'none') {
+  if (startSection && startSection.style.display !== 'none') {
     if (e.key === 'Enter' || e.key === ' ' || e.code === 'Enter' || e.code === 'Space') {
       e.preventDefault();
       startGame();
@@ -305,4 +369,4 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-startBtn.focus();
+startBtn?.focus();

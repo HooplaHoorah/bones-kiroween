@@ -4,9 +4,9 @@ import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { BonesStateMachine } from '@bones/engine';
 import { createBoneOrchardConfig, OrchardEvidence } from '../../apps/bone-orchard/src/game';
-import { ROUND_1_PATTERN } from '../../apps/bone-orchard/src/cues';
+import { ORCHARD_CUES, ROUND_PATTERNS, ROUND_1_PATTERN, ROUND_2_PATTERN, ROUND_3_PATTERN } from '../../apps/bone-orchard/src/cues';
 
-describe('Bone Orchard — Round 1 Specification Tests', () => {
+describe('Bone Orchard — Specification & Multi-Round Tests', () => {
   it('conforms to WCAG accessibility rules with zero critical or serious axe violations', async () => {
     const htmlPath = resolve(__dirname, '../../apps/bone-orchard/index.html');
     const html = readFileSync(htmlPath, 'utf-8');
@@ -33,6 +33,21 @@ describe('Bone Orchard — Round 1 Specification Tests', () => {
     expect(live?.getAttribute('aria-live')).toBe('polite');
     expect(live?.getAttribute('aria-atomic')).toBe('true');
   });
+
+  it('confirms every bell cue has a spoken and caption equivalent with explicit pitch words ("low", "middle", "high")', () => {
+    const cueIds = ['bell_low', 'bell_mid', 'bell_high'];
+    const expectedPitches = ['low', 'middle', 'high'];
+
+    cueIds.forEach((cueId, idx) => {
+      const cue = ORCHARD_CUES[cueId];
+      expect(cue).toBeDefined();
+      expect(cue.pitchWord).toBe(expectedPitches[idx]);
+      expect(cue.name.toLowerCase()).toContain(expectedPitches[idx]);
+      expect(cue.keyNumber).toBe(idx + 1);
+      expect(cue.keyLabel).toBe(String(idx + 1));
+    });
+  });
+
   it('initializes in orchard_intro with correct cues and instructions', () => {
     const config = createBoneOrchardConfig();
     const sm = new BonesStateMachine<OrchardEvidence>(config);
@@ -40,6 +55,9 @@ describe('Bone Orchard — Round 1 Specification Tests', () => {
 
     expect(sm.getCurrentStep().id).toBe('orchard_intro');
     expect(sm.getCurrentStep().description).toContain('Three ancient spirit bells');
+    expect(sm.getCurrentStep().spokenCue).toContain('low bell [1]');
+    expect(sm.getCurrentStep().spokenCue).toContain('middle bell [2]');
+    expect(sm.getCurrentStep().spokenCue).toContain('high bell [3]');
     expect(sm.getAvailableChoices().length).toBe(1);
     expect(sm.getAvailableChoices()[0].id).toBe('start_round1');
   });
@@ -52,11 +70,11 @@ describe('Bone Orchard — Round 1 Specification Tests', () => {
     const ok = sm.selectChoice('start_round1');
     expect(ok).toBe(true);
     expect(sm.getCurrentStep().id).toBe('round1_playback');
-    expect(sm.getCurrentStep().spokenCue).toContain('Low Bell, High Bell, Mid Bell');
+    expect(sm.getCurrentStep().spokenCue).toContain('low, high, middle');
     expect(sm.getCurrentStep().soundCue?.name).toContain('Round 1 Pattern');
   });
 
-  it('completes Round 1 with azure flame victory upon correct pattern input', () => {
+  it('completes Round 1 with azure flame and unlocks Round 2', () => {
     const config = createBoneOrchardConfig();
     const spokenAnnouncements: string[] = [];
 
@@ -75,12 +93,13 @@ describe('Bone Orchard — Round 1 Specification Tests', () => {
     sm.selectChoice('round1_success');
 
     expect(sm.getCurrentStep().id).toBe('round1_success');
-    expect(sm.getStatus()).toBe('completed');
+    expect(sm.getStatus()).toBe('playing'); // Continues to round 2
     expect(spokenAnnouncements[spokenAnnouncements.length - 1]).toContain('Pattern correct');
     expect(spokenAnnouncements[spokenAnnouncements.length - 1]).toContain('azure flame');
+    expect(sm.getAvailableChoices()[0].id).toBe('advance_round2');
   });
 
-  it('provides recoverable retry upon pattern mismatch', () => {
+  it('provides recoverable retry upon pattern mismatch in any round', () => {
     const config = createBoneOrchardConfig();
     const sm = new BonesStateMachine<OrchardEvidence>(config);
     sm.start();
@@ -109,5 +128,79 @@ describe('Bone Orchard — Round 1 Specification Tests', () => {
     sm.selectChoice('replay_sequence');
     expect(sm.getCurrentStep().id).toBe('round1_playback');
     expect(sm.getEvidence().expectedPattern).toEqual(ROUND_1_PATTERN);
+  });
+
+  it('progresses through Round 2 (4 bells: middle, low, high, middle)', () => {
+    const config = createBoneOrchardConfig();
+    const sm = new BonesStateMachine<OrchardEvidence>(config);
+    sm.start();
+
+    // Round 1
+    sm.selectChoice('start_round1');
+    sm.selectChoice('enter_pattern');
+    sm.selectChoice('round1_success');
+
+    // Advance to Round 2
+    sm.selectChoice('advance_round2');
+    expect(sm.getCurrentStep().id).toBe('round2_playback');
+    expect(sm.getCurrentStep().spokenCue).toContain('middle, low, high, middle');
+    expect(sm.getEvidence().currentRound).toBe(2);
+    expect(sm.getEvidence().expectedPattern).toEqual(ROUND_2_PATTERN);
+
+    // Enter Round 2 input
+    sm.selectChoice('enter_pattern2');
+    expect(sm.getCurrentStep().id).toBe('round2_input');
+
+    // Solve Round 2
+    sm.selectChoice('round2_success');
+    expect(sm.getCurrentStep().id).toBe('round2_success');
+    expect(sm.getCurrentStep().spokenCue).toContain('Azure flame spreads across the headstones');
+    expect(sm.getAvailableChoices()[0].id).toBe('advance_round3');
+  });
+
+  it('progresses through Round 3 (5 bells) to Grand Ritual Azure Victory', () => {
+    const config = createBoneOrchardConfig();
+    const spokenAnnouncements: string[] = [];
+
+    const sm = new BonesStateMachine<OrchardEvidence>(config);
+    sm.getAnnouncer().subscribe((a) => {
+      spokenAnnouncements.push(a.spokenText || a.text);
+    });
+
+    sm.start();
+
+    // Round 1
+    sm.selectChoice('start_round1');
+    sm.selectChoice('enter_pattern');
+    sm.selectChoice('round1_success');
+
+    // Round 2
+    sm.selectChoice('advance_round2');
+    sm.selectChoice('enter_pattern2');
+    sm.selectChoice('round2_success');
+
+    // Round 3
+    sm.selectChoice('advance_round3');
+    expect(sm.getCurrentStep().id).toBe('round3_playback');
+    expect(sm.getCurrentStep().spokenCue).toContain('high, middle, low, middle, high');
+    expect(sm.getEvidence().currentRound).toBe(3);
+    expect(sm.getEvidence().expectedPattern).toEqual(ROUND_3_PATTERN);
+
+    // Enter Round 3 input
+    sm.selectChoice('enter_pattern3');
+    expect(sm.getCurrentStep().id).toBe('round3_input');
+
+    // Solve Round 3 -> Orchard Victory
+    sm.selectChoice('round3_success');
+    expect(sm.getCurrentStep().id).toBe('orchard_victory');
+    expect(sm.getStatus()).toBe('completed');
+    expect(sm.getCurrentStep().outcomeType).toBe('victory');
+    expect(spokenAnnouncements[spokenAnnouncements.length - 1]).toContain('Ritual complete!');
+    expect(spokenAnnouncements[spokenAnnouncements.length - 1]).toContain('All headstones ignite with azure flame');
+
+    // Verify restart functionality
+    sm.restart();
+    expect(sm.getCurrentStep().id).toBe('orchard_intro');
+    expect(sm.getStatus()).toBe('playing');
   });
 });
