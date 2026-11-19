@@ -24,6 +24,12 @@ function appendLog(text: string, type: 'speech' | 'cue' | 'info' = 'info'): void
 }
 
 function handleAnnouncement(announcement: Announcement): void {
+  // Update room title
+  const roomTitleEl = document.getElementById('room-title');
+  if (roomTitleEl && stateMachine) {
+    roomTitleEl.textContent = stateMachine.getCurrentStep().title;
+  }
+
   // 1. Update single polite live region for NVDA / Screen reader
   // Changing innerText triggers NVDA speech without duplicate buffering
   liveAnnouncer.textContent = announcement.spokenText || announcement.text;
@@ -45,6 +51,14 @@ function handleAnnouncement(announcement: Announcement): void {
       audio.playKeyPickup();
     } else if (announcement.soundCue.id === 'cue_door_escape') {
       audio.playDoorEscape();
+    } else if (announcement.soundCue.id === 'cue_latch_click') {
+      audio.playRightLatchClick();
+    } else if (announcement.soundCue.id === 'cue_collapse_crash') {
+      audio.playCollapseCrash();
+    } else if (announcement.soundCue.id === 'cue_gate_creak') {
+      audio.playGateAscend();
+    } else if (announcement.soundCue.id === 'cue_manor_victory') {
+      audio.playManorVictory();
     }
   }
 

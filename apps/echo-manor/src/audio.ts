@@ -92,6 +92,124 @@ export class AudioManager {
     osc.stop(now + 0.55);
   }
 
+  public playRightLatchClick(): void {
+    if (this.isMuted || !this.ctx || !this.sfxGain) return;
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+
+    const now = this.ctx.currentTime;
+    // Stereo Panner set hard to the right (+0.9)
+    const panner = this.ctx.createStereoPanner();
+    panner.pan.setValueAtTime(0.9, now);
+    panner.connect(this.sfxGain);
+
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(1400, now);
+    osc.frequency.exponentialRampToValueAtTime(700, now + 0.12);
+
+    gain.gain.setValueAtTime(0.15, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+
+    osc.connect(gain);
+    gain.connect(panner);
+
+    osc.start(now);
+    osc.stop(now + 0.18);
+  }
+
+  public playCollapseCrash(): void {
+    if (this.isMuted || !this.ctx || !this.sfxGain) return;
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+
+    const now = this.ctx.currentTime;
+    const panner = this.ctx.createStereoPanner();
+    panner.pan.setValueAtTime(0, now);
+    panner.connect(this.sfxGain);
+
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(160, now);
+    osc.frequency.exponentialRampToValueAtTime(35, now + 0.6);
+
+    gain.gain.setValueAtTime(0.2, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
+
+    osc.connect(gain);
+    gain.connect(panner);
+
+    osc.start(now);
+    osc.stop(now + 0.75);
+  }
+
+  public playGateAscend(): void {
+    if (this.isMuted || !this.ctx || !this.sfxGain) return;
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+
+    const now = this.ctx.currentTime;
+    const panner = this.ctx.createStereoPanner();
+    panner.pan.setValueAtTime(0.5, now);
+    panner.connect(this.sfxGain);
+
+    const freqs = [330, 440, 554];
+    freqs.forEach((freq, idx) => {
+      const osc = this.ctx!.createOscillator();
+      const gain = this.ctx!.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.1);
+
+      gain.gain.setValueAtTime(0.1, now + idx * 0.1);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.7 + idx * 0.1);
+
+      osc.connect(gain);
+      gain.connect(panner);
+
+      osc.start(now + idx * 0.1);
+      osc.stop(now + 0.8 + idx * 0.1);
+    });
+  }
+
+  public playManorVictory(): void {
+    if (this.isMuted || !this.ctx || !this.sfxGain) return;
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+
+    const now = this.ctx.currentTime;
+    const panner = this.ctx.createStereoPanner();
+    panner.pan.setValueAtTime(0, now);
+    panner.connect(this.sfxGain);
+
+    // Minor to major resolution chord
+    const chord = [261.63, 329.63, 392.0, 523.25];
+    chord.forEach((freq, idx) => {
+      const osc = this.ctx!.createOscillator();
+      const gain = this.ctx!.createGain();
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+
+      gain.gain.setValueAtTime(0.1, now + idx * 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.8);
+
+      osc.connect(gain);
+      gain.connect(panner);
+
+      osc.start(now + idx * 0.08);
+      osc.stop(now + 2.0);
+    });
+  }
+
   public playDoorEscape(): void {
     if (this.isMuted || !this.ctx || !this.sfxGain) return;
     if (this.ctx.state === 'suspended') {

@@ -94,7 +94,32 @@ describe('Echo Manor Complete Playwright Spike Keyboard Flow', () => {
     expect(await captionDisplay.textContent()).toContain('The key slides into the lock and turns with a resonant click');
     expect(await liveAnnouncer.textContent()).toContain('You escaped the first room');
 
-    // 6. Test Muted Mode: Press M
+    // 6. Enter Room 2 (The Whispering Gallery): Press 1
+    await page.keyboard.press('Digit1');
+    await page.waitForTimeout(200);
+    expect(await captionDisplay.textContent()).toContain('Faded portraits line an arched gallery');
+    expect(await liveAnnouncer.textContent()).toContain('Whispering Gallery');
+    expect(await liveAnnouncer.textContent()).toContain('right');
+
+    // 7. Room 2 Wrong Choice Consequence: Press 1 ('Pull the dangling center rope')
+    await page.keyboard.press('Digit1');
+    await page.waitForTimeout(200);
+    expect(await captionDisplay.textContent()).toContain('loose stone collapses from the ceiling');
+    expect(await liveAnnouncer.textContent()).toContain('collapses with a crash');
+
+    // 8. Room 2 Puzzle Solution: Press 1 ('Reach right and lift the iron latch')
+    await page.keyboard.press('Digit1');
+    await page.waitForTimeout(200);
+    expect(await captionDisplay.textContent()).toContain('lift the heavy iron latch');
+    expect(await liveAnnouncer.textContent()).toContain('release the latch to your right');
+
+    // 9. Final Room 2 Escape: Press 1 ('Step through the archway into the moonlit courtyard')
+    await page.keyboard.press('Digit1');
+    await page.waitForTimeout(200);
+    expect(await captionDisplay.textContent()).toContain('Cold autumn wind fills your lungs');
+    expect(await liveAnnouncer.textContent()).toContain('You have escaped Echo Manor');
+
+    // 10. Test Muted Mode: Press M
     await page.keyboard.press('KeyM');
     await page.waitForTimeout(200);
     expect(await muteBtn.getAttribute('aria-pressed')).toBe('true');
@@ -106,7 +131,7 @@ describe('Echo Manor Complete Playwright Spike Keyboard Flow', () => {
     expect(await muteBtn.getAttribute('aria-pressed')).toBe('false');
     expect(await liveAnnouncer.textContent()).toContain('Audio cues unmuted');
 
-    // 7. Restart: Press X (Restart Game)
+    // 11. Restart: Press X (Restart Game)
     await page.keyboard.press('KeyX');
     await page.waitForTimeout(200);
     expect(await captionDisplay.textContent()).toContain('You wake on cold stone tiles');

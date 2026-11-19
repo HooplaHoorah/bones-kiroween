@@ -63,11 +63,29 @@ describe('Accessibility & Spike Flow Tests', () => {
     expect(sm.getEvidence().hasKey).toBe(true);
     expect(spokenEvents[1]).toContain('Key acquired');
 
-    // 3. Open the door
+    // 3. Open the door to escape Room 1
     const escaped = sm.selectChoice('open_door_with_key');
     expect(escaped).toBe(true);
     expect(sm.getCurrentStep().id).toBe('room1_escaped');
-    expect(sm.getStatus()).toBe('completed');
     expect(spokenEvents[2]).toBe('You escaped the first room.');
+
+    // 4. Enter Room 2 (Whispering Gallery)
+    const entered = sm.selectChoice('enter_room2');
+    expect(entered).toBe(true);
+    expect(sm.getCurrentStep().id).toBe('room2_intro');
+    expect(spokenEvents[3]).toContain('Whispering Gallery');
+    expect(spokenEvents[3]).toContain('right');
+
+    // 5. Solve Room 2 puzzle (lift latch to right)
+    const latchSolved = sm.selectChoice('examine_latch');
+    expect(latchSolved).toBe(true);
+    expect(sm.getCurrentStep().id).toBe('room2_latch_solved');
+
+    // 6. Complete final escape
+    const escapedManor = sm.selectChoice('pass_through_gate');
+    expect(escapedManor).toBe(true);
+    expect(sm.getCurrentStep().id).toBe('room2_escaped');
+    expect(sm.getStatus()).toBe('completed');
+    expect(spokenEvents[5]).toContain('You have escaped Echo Manor');
   });
 });
