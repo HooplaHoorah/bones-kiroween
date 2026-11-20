@@ -17,6 +17,11 @@ playwright-report/
 test-*.txt
 out.txt
 err.txt
+test-err.txt
+test-out.txt
+test-output.txt
+test-results.txt
+prop-results.txt
 
 # OS and Editor metadata
 .DS_Store

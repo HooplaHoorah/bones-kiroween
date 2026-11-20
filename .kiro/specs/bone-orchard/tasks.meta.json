@@ -128,6 +128,82 @@
         "executionId": "3b408778-0924-41a6-b484-9a7f66b5d3aa",
         "chatSessionId": "sess_bee5a7b5-784c-4796-a391-22c3dff3736b",
         "timestamp": 1795154786106
+      },
+      {
+        "executionId": "3b408778-0924-41a6-b484-9a7f66b5d3aa",
+        "chatSessionId": "sess_bee5a7b5-784c-4796-a391-22c3dff3736b",
+        "timestamp": 1795160140826
+      }
+    ],
+    "4.1 Declare module-level flags": [
+      {
+        "executionId": "3b408778-0924-41a6-b484-9a7f66b5d3aa",
+        "chatSessionId": "sess_bee5a7b5-784c-4796-a391-22c3dff3736b",
+        "timestamp": 1795160143843
+      },
+      {
+        "executionId": "3b408778-0924-41a6-b484-9a7f66b5d3aa",
+        "chatSessionId": "sess_bee5a7b5-784c-4796-a391-22c3dff3736b",
+        "timestamp": 1795160299366
+      }
+    ],
+    "4.2 Add key A handler for Assist toggle": [
+      {
+        "executionId": "3b408778-0924-41a6-b484-9a7f66b5d3aa",
+        "chatSessionId": "sess_bee5a7b5-784c-4796-a391-22c3dff3736b",
+        "timestamp": 1795160145711
+      },
+      {
+        "executionId": "3b408778-0924-41a6-b484-9a7f66b5d3aa",
+        "chatSessionId": "sess_bee5a7b5-784c-4796-a391-22c3dff3736b",
+        "timestamp": 1795160299831
+      }
+    ],
+    "4.3 Block keys 4, 5, 6 during input phase": [
+      {
+        "executionId": "3b408778-0924-41a6-b484-9a7f66b5d3aa",
+        "chatSessionId": "sess_bee5a7b5-784c-4796-a391-22c3dff3736b",
+        "timestamp": 1795160147447
+      },
+      {
+        "executionId": "3b408778-0924-41a6-b484-9a7f66b5d3aa",
+        "chatSessionId": "sess_bee5a7b5-784c-4796-a391-22c3dff3736b",
+        "timestamp": 1795160300096
+      }
+    ],
+    "4.4 Update `playPatternCues()` signature and body for Assist-aware output": [
+      {
+        "executionId": "3b408778-0924-41a6-b484-9a7f66b5d3aa",
+        "chatSessionId": "sess_bee5a7b5-784c-4796-a391-22c3dff3736b",
+        "timestamp": 1795160302422
+      }
+    ],
+    "4.5 Update `renderInputMode()` signature and button labels for Assist mode": [
+      {
+        "executionId": "3b408778-0924-41a6-b484-9a7f66b5d3aa",
+        "chatSessionId": "sess_bee5a7b5-784c-4796-a391-22c3dff3736b",
+        "timestamp": 1795160304431
+      }
+    ],
+    "4.6 Update `handleStrikeInput()` for merged final-bell announcement": [
+      {
+        "executionId": "3b408778-0924-41a6-b484-9a7f66b5d3aa",
+        "chatSessionId": "sess_bee5a7b5-784c-4796-a391-22c3dff3736b",
+        "timestamp": 1795160306192
+      }
+    ],
+    "4.7 Update `handleAnnouncement()` to respect `skipNextAnnouncement`": [
+      {
+        "executionId": "3b408778-0924-41a6-b484-9a7f66b5d3aa",
+        "chatSessionId": "sess_bee5a7b5-784c-4796-a391-22c3dff3736b",
+        "timestamp": 1795160307972
+      }
+    ],
+    "4.8 Update the L (look) and H (help) announcement text to mention Assist": [
+      {
+        "executionId": "3b408778-0924-41a6-b484-9a7f66b5d3aa",
+        "chatSessionId": "sess_bee5a7b5-784c-4796-a391-22c3dff3736b",
+        "timestamp": 1795160610268
       }
     ]
   }

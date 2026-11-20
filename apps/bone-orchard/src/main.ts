@@ -45,7 +45,8 @@ function getExpectedPattern(): string[] {
   return ROUND_PATTERNS[round] || ROUND_PATTERNS[1];
 }
 
-function playPatternCues(): void {
+// Task 4.4: Assist-aware playback output
+function playPatternCues(currentAssistMode: boolean): void {
   scheduler.cancel();
   if (playbackCompleteTimer) clearTimeout(playbackCompleteTimer);
   const pattern = getExpectedPattern();
@@ -65,21 +66,27 @@ function playPatternCues(): void {
     800,
     (item, index) => {
       audio.playCue(item.id);
-      captionDisplay.textContent = `[Pattern ${index + 1}/${pattern.length}] ${item.text}`;
-      appendLog(`CUE ${index + 1}/${pattern.length}: ${item.text}`, 'cue');
+      if (currentAssistMode) {
+        captionDisplay.textContent = `[Pattern ${index + 1}/${pattern.length}] ${item.cue.name} (${item.cue.pitchWord})`;
+        appendLog(`CUE ${index + 1}/${pattern.length}: ${item.cue.name} (${item.cue.pitchWord})`, 'cue');
+      } else {
+        captionDisplay.textContent = `Bell ${index + 1} of ${pattern.length}`;
+        appendLog(`Bell ${index + 1} of ${pattern.length} rang.`, 'cue');
+      }
     },
     () => {
-      // The scheduler fires onComplete in the same tick as the last bell, which would hide the
-      // last bell's caption. Keep it visible for one interval, then summarise the whole pattern.
       if (playbackCompleteTimer) clearTimeout(playbackCompleteTimer);
       const playbackStepId = stateMachine.getCurrentStep().id;
       playbackCompleteTimer = setTimeout(() => {
         if (stateMachine.getCurrentStep().id !== playbackStepId) return;
-        const summary = pattern
-          .map((id) => `${ORCHARD_CUES[id].name} (${ORCHARD_CUES[id].pitchWord})`)
-          .join(', ');
-        captionDisplay.textContent =
-          `Round ${round} pattern complete: ${summary}. Press 1 when ready to enter your sequence, or 2 to replay.`;
+        if (currentAssistMode) {
+          const pitchList = pattern
+            .map((id) => `${ORCHARD_CUES[id].name} (${ORCHARD_CUES[id].pitchWord})`)
+            .join(', ');
+          captionDisplay.textContent = `Round ${round} pattern complete: ${pitchList}. Press 1 when ready, or R to replay.`;
+        } else {
+          captionDisplay.textContent = `Round ${round} playback complete. Press 1 when ready, or R to replay.`;
+        }
       }, 800);
     }
   );
@@ -101,7 +108,13 @@ export function updateLiveAnnouncer(text: string): void {
   }, 50);
 }
 
+// Task 4.7: Respect skipNextAnnouncement at the top of handleAnnouncement
 function handleAnnouncement(announcement: Announcement): void {
+  if (skipNextAnnouncement) {
+    skipNextAnnouncement = false;
+    return;
+  }
+
   const roomTitleEl = document.getElementById('room-title');
   if (roomTitleEl && stateMachine) {
     roomTitleEl.textContent = stateMachine.getCurrentStep().title;
@@ -124,7 +137,12 @@ function handleAnnouncement(announcement: Announcement): void {
       announcement.soundCue.id === 'cue_pattern_round2' ||
       announcement.soundCue.id === 'cue_pattern_round3'
     ) {
-      playPatternCues();
+      // Task 4.4: announce the start of playback (no pitch names regardless of mode),
+      // then play the pattern with the current assist mode.
+      const pattern = getExpectedPattern();
+      const round = getCurrentRound();
+      updateLiveAnnouncer(`Round ${round}: listen to ${pattern.length} bells.`);
+      playPatternCues(assistMode);
     } else if (announcement.soundCue.id === 'cue_error_dissonance') {
       audio.playError();
     } else if (
@@ -147,7 +165,7 @@ function renderChoices(): void {
     currentStep.id === 'round2_input' ||
     currentStep.id === 'round3_input'
   ) {
-    renderInputMode();
+    renderInputMode(assistMode);
     return;
   }
 
@@ -187,7 +205,8 @@ function renderChoices(): void {
   });
 }
 
-function renderInputMode(): void {
+// Task 4.5: Assist-aware input mode rendering
+function renderInputMode(currentAssistMode: boolean): void {
   choicesContainer.innerHTML = '';
   const cues = [ORCHARD_CUES.bell_low, ORCHARD_CUES.bell_mid, ORCHARD_CUES.bell_high];
   cues.forEach((cue) => {
@@ -195,17 +214,23 @@ function renderInputMode(): void {
     const btn = document.createElement('button');
     btn.className = 'choice-btn';
     btn.setAttribute('type', 'button');
-    btn.setAttribute('aria-label', `Strike ${cue.name} (${cue.pitchWord}), Key ${cue.keyLabel}`);
 
     const badge = document.createElement('span');
     badge.className = 'key-hint';
     badge.textContent = `[${cue.keyLabel}]`;
 
     btn.appendChild(badge);
-    btn.appendChild(document.createTextNode(`Strike ${cue.name} (${cue.pitchWord})`));
+
+    if (currentAssistMode) {
+      btn.setAttribute('aria-label', `Strike ${cue.name} (${cue.pitchWord}), Key ${cue.keyLabel}`);
+      btn.appendChild(document.createTextNode(`Strike ${cue.name} (${cue.pitchWord}) [${cue.keyLabel}]`));
+    } else {
+      btn.setAttribute('aria-label', `Strike Bell ${cue.keyNumber}, Key ${cue.keyLabel}`);
+      btn.appendChild(document.createTextNode(`Strike Bell ${cue.keyNumber} [${cue.keyLabel}]`));
+    }
 
     btn.addEventListener('click', () => {
-      handleStrikeInput(cue.id);
+      handleStrikeInput(cue.id, currentAssistMode);
     });
 
     li.appendChild(btn);
@@ -216,23 +241,25 @@ function renderInputMode(): void {
   const replayBtnEl = document.createElement('button');
   replayBtnEl.className = 'choice-btn';
   replayBtnEl.setAttribute('type', 'button');
-  replayBtnEl.textContent = 'Replay Expected Pattern [R]';
+  replayBtnEl.setAttribute('aria-label', 'Hear the bells again (R)');
+  replayBtnEl.textContent = 'Hear the bells again (R)';
   replayBtnEl.addEventListener('click', () => {
     playerSequence = [];
     const stepId = stateMachine.getCurrentStep().id;
     if (stepId === 'round1_input') {
-      stateMachine.selectChoice('replay_pattern_help');
+      stateMachine.selectChoice('replay_sequence');
     } else if (stepId === 'round2_input') {
-      stateMachine.selectChoice('replay_pattern_help2');
+      stateMachine.selectChoice('replay_sequence2');
     } else if (stepId === 'round3_input') {
-      stateMachine.selectChoice('replay_pattern_help3');
+      stateMachine.selectChoice('replay_sequence3');
     }
   });
   replayLi.appendChild(replayBtnEl);
   choicesContainer.appendChild(replayLi);
 }
 
-function handleStrikeInput(cueId: string): void {
+// Task 4.6: Assist-aware strike input with merged final-bell announcement
+function handleStrikeInput(cueId: string, currentAssistMode: boolean): void {
   audio.playCue(cueId);
   playerSequence.push(cueId);
 
@@ -240,34 +267,84 @@ function handleStrikeInput(cueId: string): void {
   const round = getCurrentRound();
   const pattern = getExpectedPattern();
   const stepNum = playerSequence.length;
-  const statusMsg = `Struck ${cue.name} (${cue.pitchWord}) [${stepNum} of ${pattern.length}]`;
-  const spokenMsg = `${cue.pitchWord} bell struck, ${stepNum} of ${pattern.length}`;
 
-  captionDisplay.textContent = statusMsg;
-  appendLog(`INPUT: ${statusMsg}`, 'cue');
-  updateLiveAnnouncer(spokenMsg);
-
-  if (playerSequence.length === pattern.length) {
+  if (playerSequence.length < pattern.length) {
+    // Non-final bell
+    if (currentAssistMode) {
+      captionDisplay.textContent = `Struck ${cue.name} (${cue.pitchWord}) [${stepNum} of ${pattern.length}]`;
+      appendLog(`INPUT: Struck ${cue.name} (${cue.pitchWord}) [${stepNum} of ${pattern.length}]`, 'cue');
+      updateLiveAnnouncer(`${cue.pitchWord} bell struck, ${stepNum} of ${pattern.length}`);
+    } else {
+      captionDisplay.textContent = `Bell ${stepNum} of ${pattern.length}`;
+      appendLog(`Bell ${stepNum} of ${pattern.length} rang.`, 'cue');
+      updateLiveAnnouncer(`Bell ${stepNum} of ${pattern.length}`);
+    }
+  } else {
+    // Final bell — build merged announcement
     const isMatch = playerSequence.every((val, idx) => val === pattern[idx]);
+    const N = pattern.length;
+
+    // Narrative strings from game.ts spokenCue fields (without trailing period)
+    const round1Narrative = 'The first headstone awakens with azure flame';
+    const round2Narrative = 'Azure flame spreads across the headstones';
+    const round3Narrative = 'All headstones ignite with azure flame';
+
+    // Capitalise first letter of pitchWord for Assist ON prefix
+    const pitchCap = cue.pitchWord.charAt(0).toUpperCase() + cue.pitchWord.slice(1);
+
+    let mergedString: string;
+    if (isMatch) {
+      const isFinalRound = round === 3;
+      let narrative: string;
+      if (round === 1) narrative = round1Narrative;
+      else if (round === 2) narrative = round2Narrative;
+      else narrative = round3Narrative;
+
+      if (isFinalRound) {
+        if (currentAssistMode) {
+          mergedString = `${pitchCap} bell, ${N} of ${N}. Ritual complete! ${narrative}. You have mastered the Bone Orchard.`;
+        } else {
+          mergedString = `Bell ${N} of ${N}. Ritual complete! ${narrative}. You have mastered the Bone Orchard.`;
+        }
+      } else {
+        if (currentAssistMode) {
+          mergedString = `${pitchCap} bell, ${N} of ${N}. Pattern correct! ${narrative}. Press 1 to begin Round ${round + 1}.`;
+        } else {
+          mergedString = `Bell ${N} of ${N}. Pattern correct! ${narrative}. Press 1 to begin Round ${round + 1}.`;
+        }
+      }
+    } else {
+      if (currentAssistMode) {
+        mergedString = `${pitchCap} bell, ${N} of ${N}. Pattern incorrect. Listen again. Press 1 to hear Round ${round}.`;
+      } else {
+        mergedString = `Bell ${N} of ${N}. Pattern incorrect. Listen again. Press 1 to hear Round ${round}.`;
+      }
+    }
+
+    // Single live-region update with the merged string
+    updateLiveAnnouncer(mergedString);
+
+    // Caption and log use bell-position-only text
+    if (currentAssistMode) {
+      captionDisplay.textContent = `${pitchCap} bell, ${N} of ${N}`;
+      appendLog(`INPUT: ${pitchCap} bell, ${N} of ${N}`, 'cue');
+    } else {
+      captionDisplay.textContent = `Bell ${N} of ${N}`;
+      appendLog(`Bell ${N} of ${N} rang.`, 'cue');
+    }
+
     playerSequence = [];
 
     setTimeout(() => {
+      skipNextAnnouncement = true;
       if (isMatch) {
-        if (round === 1) {
-          stateMachine.selectChoice('round1_success');
-        } else if (round === 2) {
-          stateMachine.selectChoice('round2_success');
-        } else if (round === 3) {
-          stateMachine.selectChoice('round3_success');
-        }
+        if (round === 1) stateMachine.selectChoice('round1_success');
+        else if (round === 2) stateMachine.selectChoice('round2_success');
+        else stateMachine.selectChoice('round3_success');
       } else {
-        if (round === 1) {
-          stateMachine.selectChoice('round1_retry');
-        } else if (round === 2) {
-          stateMachine.selectChoice('round2_retry');
-        } else if (round === 3) {
-          stateMachine.selectChoice('round3_retry');
-        }
+        if (round === 1) stateMachine.selectChoice('round1_retry');
+        else if (round === 2) stateMachine.selectChoice('round2_retry');
+        else stateMachine.selectChoice('round3_retry');
       }
     }, 400);
   }
@@ -306,29 +383,42 @@ function startGame(): void {
   stateMachine = new BonesStateMachine<OrchardEvidence>(config);
   stateMachine.getAnnouncer().subscribe(handleAnnouncement);
 
+  // Task 4.8: Mention Assist mode in L (look) and H (help) text
   function describeRoundAndControls(): void {
     const step = stateMachine.getCurrentStep();
     const round = getCurrentRound();
     const pattern = getExpectedPattern();
+    const assistSuffix = ` Press A to toggle Assist mode (currently ${assistMode ? 'on' : 'off'}).`;
     if (step.id.includes('input')) {
       stateMachine.getAnnouncer().announce(
-        `Round ${round} of 3. Enter the ${pattern.length}-bell pattern. Press 1 for Low Bell, 2 for Middle Bell, 3 for High Bell. Press R to repeat the pattern. Press M to mute audio cues. Press X to restart.`,
+        `Round ${round} of 3. Enter the ${pattern.length}-bell pattern. Press 1 for Low Bell, 2 for Middle Bell, 3 for High Bell. Press R to repeat the pattern. Press M to mute audio cues. Press X to restart.${assistSuffix}`,
         { priority: 'polite' }
       );
     } else if (step.id.includes('playback')) {
       stateMachine.getAnnouncer().announce(
-        `Round ${round} of 3 pattern playback. ${step.description} Press 1 when ready to enter your sequence, or 2 to replay. Press M to mute audio cues. Press X to restart.`,
+        `Round ${round} of 3 pattern playback. ${step.description} Press 1 when ready to enter your sequence, or 2 to replay. Press M to mute audio cues. Press X to restart.${assistSuffix}`,
         { priority: 'polite' }
       );
     } else {
-      stateMachine.lookAround();
+      // Replicate lookAround() text and append the Assist suffix
+      const availableChoices = stateMachine.getAvailableChoices();
+      const choicesText = availableChoices
+        .map((c, i) => `Press ${i + 1} to ${c.label}`)
+        .join('. ');
+      const baseText = choicesText
+        ? `${step.description} Available choices: ${choicesText}`
+        : step.description;
+      stateMachine.getAnnouncer().announce(
+        `${baseText}${assistSuffix}`,
+        { priority: 'polite' }
+      );
     }
   }
 
   inputRouter = new KeyboardInputRouter(stateMachine, {
     onHelp: () => {
       stateMachine.getAnnouncer().announce(
-        'Bone Orchard controls: Listen to the spirit bell sequence. Press 1 for Low Bell, 2 for Middle Bell, 3 for High Bell. Press R to repeat the pattern. Press L to describe the round and controls. Press M to toggle audio cues. Press X to restart.',
+        'Bone Orchard controls: Listen to the spirit bell sequence. Press 1 for Low Bell, 2 for Middle Bell, 3 for High Bell. Press R to repeat the pattern. Press L to describe the round and controls. Press M to toggle audio cues. Press X to restart. Press A to toggle Assist mode — when on, bell pitch names are spoken and captioned.',
         { priority: 'assertive' }
       );
     },
@@ -339,7 +429,7 @@ function startGame(): void {
 
   inputRouter.attach(window);
 
-  // R during playback always replays the pattern (not the last announcement, which may be L's description)
+  // R during playback always replays the pattern (not the last announcement)
   const PLAYBACK_REPLAY_CHOICE: Record<string, string> = {
     round1_playback: 'replay_sequence',
     round2_playback: 'replay_sequence2',
@@ -350,6 +440,8 @@ function startGame(): void {
   window.addEventListener('keydown', (e) => {
     if (stateMachine) {
       const stepId = stateMachine.getCurrentStep().id;
+
+      // Task 4.2: Key A handler for Assist toggle
       if ((e.key || '').toLowerCase() === 'a' || e.code === 'KeyA') {
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -360,6 +452,7 @@ function startGame(): void {
         stateMachine.getAnnouncer().announce(msg, { priority: 'assertive' });
         return;
       }
+
       const replayChoice = PLAYBACK_REPLAY_CHOICE[stepId];
       if (replayChoice && ((e.key || '').toLowerCase() === 'r' || e.code === 'KeyR')) {
         e.preventDefault();
@@ -368,29 +461,33 @@ function startGame(): void {
         stateMachine.selectChoice(replayChoice);
         return;
       }
+
       if (stepId === 'round1_input' || stepId === 'round2_input' || stepId === 'round3_input') {
         const key = (e.key || '').toLowerCase();
         const code = e.code || '';
         if (key === '1' || code === 'Digit1' || code === 'Numpad1') {
           e.preventDefault();
           e.stopImmediatePropagation();
-          handleStrikeInput('bell_low');
+          handleStrikeInput('bell_low', assistMode);
         } else if (key === '2' || code === 'Digit2' || code === 'Numpad2') {
           e.preventDefault();
           e.stopImmediatePropagation();
-          handleStrikeInput('bell_mid');
+          handleStrikeInput('bell_mid', assistMode);
         } else if (key === '3' || code === 'Digit3' || code === 'Numpad3') {
           e.preventDefault();
           e.stopImmediatePropagation();
-          handleStrikeInput('bell_high');
+          handleStrikeInput('bell_high', assistMode);
         } else if (key === 'r' || code === 'KeyR') {
+          // Task 4.5: replay from input mode — transition to the matching playback step,
+          // which triggers handleAnnouncement, which calls playPatternCues(assistMode).
           e.preventDefault();
           e.stopImmediatePropagation();
           playerSequence = [];
-          if (stepId === 'round1_input') stateMachine.selectChoice('replay_pattern_help');
-          else if (stepId === 'round2_input') stateMachine.selectChoice('replay_pattern_help2');
-          else if (stepId === 'round3_input') stateMachine.selectChoice('replay_pattern_help3');
+          if (stepId === 'round1_input') stateMachine.selectChoice('replay_sequence');
+          else if (stepId === 'round2_input') stateMachine.selectChoice('replay_sequence2');
+          else if (stepId === 'round3_input') stateMachine.selectChoice('replay_sequence3');
         }
+        // Task 4.3: Block keys 4, 5, 6 during input phase
         if (['4','5','6'].includes(key) || ['Digit4','Digit5','Digit6','Numpad4','Numpad5','Numpad6'].includes(code)) {
           e.preventDefault();
           e.stopImmediatePropagation();
@@ -415,9 +512,11 @@ function startGame(): void {
       playerSequence = [];
       const replayChoice = PLAYBACK_REPLAY_CHOICE[stepId.replace('_input', '_playback')];
       if (stepId.endsWith('_input')) {
-        stateMachine.selectChoice(
-          stepId === 'round1_input' ? 'replay_pattern_help' : stepId === 'round2_input' ? 'replay_pattern_help2' : 'replay_pattern_help3'
-        );
+        // Task 4.5: use the new replay_sequence IDs from playback steps
+        const replayId = stepId === 'round1_input' ? 'replay_sequence'
+          : stepId === 'round2_input' ? 'replay_sequence2'
+          : 'replay_sequence3';
+        stateMachine.selectChoice(replayId);
       } else if (replayChoice) {
         stateMachine.selectChoice(replayChoice);
       }

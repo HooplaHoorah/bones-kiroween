@@ -68,6 +68,9 @@ export function createBoneOrchardConfig(): EngineConfig<OrchardEvidence> {
      * selectChoice('round1_success') or selectChoice('round1_retry') once all
      * bells have been struck — both outcome choices must be listed here for
      * selectChoice() to resolve them.
+     * replay_sequence is listed here so the R key and replay button in input mode
+     * can transition back to round1_playback without going through round1_playback's
+     * own choice list.
      */
     round1_input: {
       id: 'round1_input',
@@ -100,6 +103,11 @@ export function createBoneOrchardConfig(): EngineConfig<OrchardEvidence> {
           id: 'round1_retry',
           label: 'Pattern incorrect',
           targetStepId: 'round1_retry',
+        },
+        {
+          id: 'replay_sequence',
+          label: 'Hear the bells again (R)',
+          targetStepId: 'round1_playback',
         },
       ],
     },
@@ -192,6 +200,8 @@ export function createBoneOrchardConfig(): EngineConfig<OrchardEvidence> {
      * selectChoice('round2_success') or selectChoice('round2_retry') once all
      * bells have been struck — both outcome choices must be listed here for
      * selectChoice() to resolve them.
+     * replay_sequence2 is listed here so the R key and replay button in input mode
+     * can transition back to round2_playback.
      */
     round2_input: {
       id: 'round2_input',
@@ -224,6 +234,11 @@ export function createBoneOrchardConfig(): EngineConfig<OrchardEvidence> {
           id: 'round2_retry',
           label: 'Pattern incorrect',
           targetStepId: 'round2_retry',
+        },
+        {
+          id: 'replay_sequence2',
+          label: 'Hear the bells again (R)',
+          targetStepId: 'round2_playback',
         },
       ],
     },
@@ -316,6 +331,8 @@ export function createBoneOrchardConfig(): EngineConfig<OrchardEvidence> {
      * selectChoice('round3_success') or selectChoice('round3_retry') once all
      * bells have been struck — both outcome choices must be listed here for
      * selectChoice() to resolve them.
+     * replay_sequence3 is listed here so the R key and replay button in input mode
+     * can transition back to round3_playback.
      */
     round3_input: {
       id: 'round3_input',
@@ -348,6 +365,11 @@ export function createBoneOrchardConfig(): EngineConfig<OrchardEvidence> {
           id: 'round3_retry',
           label: 'Pattern incorrect',
           targetStepId: 'round3_retry',
+        },
+        {
+          id: 'replay_sequence3',
+          label: 'Hear the bells again (R)',
+          targetStepId: 'round3_playback',
         },
       ],
     },

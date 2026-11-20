@@ -73,15 +73,15 @@ Surgical changes to bring the existing Bone Orchard app into full conformance wi
     - Tag: `// Feature: bone-orchard, Property: assist mode idempotence`
     - _Requirements: ORCH-11_
 
-- [-] 3. Checkpoint — ensure all Vitest unit tests pass
+- [x] 3. Checkpoint — ensure all Vitest unit tests pass
   - Ensure all tests pass before proceeding to `main.ts`. Ask the user if anything is unclear.
 
 - [ ] 4. Update `main.ts` — Assist mode, merged final-bell, and input hardening
-  - [ ] 4.1 Declare module-level flags
+  - [x] 4.1 Declare module-level flags
     - Add `let assistMode = false;` and `let skipNextAnnouncement = false;` after the existing `let playerSequence: string[] = [];` declaration
     - _Requirements: ORCH-11, ORCH-13_
 
-  - [ ] 4.2 Add key A handler for Assist toggle
+  - [x] 4.2 Add key A handler for Assist toggle
     - In the `window.addEventListener('keydown', ...)` capture-phase listener (the one that handles `1`, `2`, `3`, `R` during input steps), add a new branch before the input-step block:
       ```ts
       if ((e.key || '').toLowerCase() === 'a' || e.code === 'KeyA') {
@@ -97,7 +97,7 @@ Surgical changes to bring the existing Bone Orchard app into full conformance wi
       ```
     - _Requirements: ORCH-11_
 
-  - [ ] 4.3 Block keys 4, 5, 6 during input phase
+  - [x] 4.3 Block keys 4, 5, 6 during input phase
     - In the same `keydown` capture listener, inside the input-step branch (`round1_input` / `round2_input` / `round3_input`), add a guard after the `1`/`2`/`3`/`R` branches:
       ```ts
       if (['4','5','6'].includes(key) || ['Digit4','Digit5','Digit6','Numpad4','Numpad5','Numpad6'].includes(code)) {
@@ -108,7 +108,7 @@ Surgical changes to bring the existing Bone Orchard app into full conformance wi
       ```
     - _Requirements: ORCH-04 (AC-17)_
 
-  - [ ] 4.4 Update `playPatternCues()` signature and body for Assist-aware output
+  - [-] 4.4 Update `playPatternCues()` signature and body for Assist-aware output
     - Change the function signature to `function playPatternCues(currentAssistMode: boolean): void`
     - Update the `scheduler.playSequence` per-item callback:
       - When `currentAssistMode` is `true`: caption = `${cue.name} (${cue.pitchWord})`, log = `CUE ${index+1}/${pattern.length}: ${cue.name} (${cue.pitchWord})`
@@ -120,7 +120,7 @@ Surgical changes to bring the existing Bone Orchard app into full conformance wi
     - Update every call site of `playPatternCues()` to pass `assistMode`
     - _Requirements: ORCH-12, ORCH-08 (AC-15, AC-16)_
 
-  - [ ] 4.5 Update `renderInputMode()` signature and button labels for Assist mode
+  - [-] 4.5 Update `renderInputMode()` signature and button labels for Assist mode
     - Change the function signature to `function renderInputMode(currentAssistMode: boolean): void`
     - Bell strike buttons:
       - Assist ON: `aria-label` = `Strike ${cue.name} (${cue.pitchWord}), Key ${cue.keyLabel}`; button text = `Strike ${cue.name} (${cue.pitchWord}) [${cue.keyLabel}]`
@@ -130,7 +130,7 @@ Surgical changes to bring the existing Bone Orchard app into full conformance wi
     - Update the call site in `renderChoices()` to pass `assistMode`
     - _Requirements: ORCH-07, ORCH-11, ORCH-12_
 
-  - [ ] 4.6 Update `handleStrikeInput()` for merged final-bell announcement
+  - [-] 4.6 Update `handleStrikeInput()` for merged final-bell announcement
     - Change signature to `function handleStrikeInput(cueId: string, currentAssistMode: boolean): void`
     - For non-final bells (unchanged logic): caption and log entries must omit pitch names when `currentAssistMode` is `false`; include them when `true`
     - For the final bell (`playerSequence.length === pattern.length` after push):
@@ -142,7 +142,7 @@ Surgical changes to bring the existing Bone Orchard app into full conformance wi
     - Update all call sites (`keydown` handler keys 1/2/3, the three `click` handlers in `renderInputMode`) to pass `assistMode`
     - _Requirements: ORCH-13 (AC-18)_
 
-  - [ ] 4.7 Update `handleAnnouncement()` to respect `skipNextAnnouncement`
+  - [-] 4.7 Update `handleAnnouncement()` to respect `skipNextAnnouncement`
     - At the top of `handleAnnouncement`, before any DOM writes, add:
       ```ts
       if (skipNextAnnouncement) {
