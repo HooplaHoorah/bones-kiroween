@@ -70,7 +70,8 @@ describe('Bone Orchard — Specification & Multi-Round Tests', () => {
     const ok = sm.selectChoice('start_round1');
     expect(ok).toBe(true);
     expect(sm.getCurrentStep().id).toBe('round1_playback');
-    expect(sm.getCurrentStep().spokenCue).toContain('low, high, middle');
+    expect(sm.getCurrentStep().spokenCue).toContain('Round 1: listen to 3 bells');
+    expect(sm.getCurrentStep().spokenCue).not.toContain('or press 2 to replay');
     expect(sm.getCurrentStep().soundCue?.name).toContain('Round 1 Pattern');
   });
 
@@ -89,7 +90,12 @@ describe('Bone Orchard — Specification & Multi-Round Tests', () => {
 
     expect(sm.getCurrentStep().id).toBe('round1_input');
 
-    // Simulate correct pattern resolution
+    // Strike Round 1 pattern in order: low, high, middle (bell_low, bell_high, bell_mid)
+    sm.selectChoice('strike_low');
+    sm.selectChoice('strike_high');
+    sm.selectChoice('strike_mid');
+
+    // Simulate what handleStrikeInput() does after evaluating a correct match
     sm.selectChoice('round1_success');
 
     expect(sm.getCurrentStep().id).toBe('round1_success');
@@ -107,7 +113,12 @@ describe('Bone Orchard — Specification & Multi-Round Tests', () => {
     sm.selectChoice('start_round1');
     sm.selectChoice('enter_pattern');
 
-    // Mismatch triggers retry
+    // Strike a deliberately wrong pattern: low, low, low
+    sm.selectChoice('strike_low');
+    sm.selectChoice('strike_low');
+    sm.selectChoice('strike_low');
+
+    // Mismatch triggers retry — simulate what handleStrikeInput() does
     sm.selectChoice('round1_retry');
     expect(sm.getCurrentStep().id).toBe('round1_retry');
     expect(sm.getStatus()).toBe('playing');
@@ -135,15 +146,18 @@ describe('Bone Orchard — Specification & Multi-Round Tests', () => {
     const sm = new BonesStateMachine<OrchardEvidence>(config);
     sm.start();
 
-    // Round 1
+    // Round 1: strike correct pattern then advance
     sm.selectChoice('start_round1');
     sm.selectChoice('enter_pattern');
+    sm.selectChoice('strike_low');
+    sm.selectChoice('strike_high');
+    sm.selectChoice('strike_mid');
     sm.selectChoice('round1_success');
 
     // Advance to Round 2
     sm.selectChoice('advance_round2');
     expect(sm.getCurrentStep().id).toBe('round2_playback');
-    expect(sm.getCurrentStep().spokenCue).toContain('middle, low, high, middle');
+    expect(sm.getCurrentStep().spokenCue).toContain('Round 2: listen to 4 bells');
     expect(sm.getEvidence().currentRound).toBe(2);
     expect(sm.getEvidence().expectedPattern).toEqual(ROUND_2_PATTERN);
 
@@ -151,11 +165,38 @@ describe('Bone Orchard — Specification & Multi-Round Tests', () => {
     sm.selectChoice('enter_pattern2');
     expect(sm.getCurrentStep().id).toBe('round2_input');
 
-    // Solve Round 2
+    // Strike Round 2 pattern in order: middle, low, high, middle (bell_mid, bell_low, bell_high, bell_mid)
+    sm.selectChoice('strike_mid');
+    sm.selectChoice('strike_low');
+    sm.selectChoice('strike_high');
+    sm.selectChoice('strike_mid');
+
+    // Simulate what handleStrikeInput() does after evaluating a correct match
     sm.selectChoice('round2_success');
     expect(sm.getCurrentStep().id).toBe('round2_success');
     expect(sm.getCurrentStep().spokenCue).toContain('Azure flame spreads across the headstones');
     expect(sm.getAvailableChoices()[0].id).toBe('advance_round3');
+  });
+
+  it('contains no forbidden phrases in any step spokenCue or description', () => {
+    const config = createBoneOrchardConfig();
+    const forbiddenPhrases = [
+      'or press 2 to replay',
+      'Pattern verified',
+      'Pattern mismatch retry',
+      'Replay expected pattern',
+    ];
+
+    for (const step of Object.values(config.steps)) {
+      for (const phrase of forbiddenPhrases) {
+        if (step.spokenCue) {
+          expect(step.spokenCue, `Step "${step.id}" spokenCue contains forbidden phrase: "${phrase}"`).not.toContain(phrase);
+        }
+        if (step.description) {
+          expect(step.description, `Step "${step.id}" description contains forbidden phrase: "${phrase}"`).not.toContain(phrase);
+        }
+      }
+    }
   });
 
   it('progresses through Round 3 (5 bells) to Grand Ritual Azure Victory', () => {
@@ -169,20 +210,27 @@ describe('Bone Orchard — Specification & Multi-Round Tests', () => {
 
     sm.start();
 
-    // Round 1
+    // Round 1: strike correct pattern (low, high, middle) then advance
     sm.selectChoice('start_round1');
     sm.selectChoice('enter_pattern');
+    sm.selectChoice('strike_low');
+    sm.selectChoice('strike_high');
+    sm.selectChoice('strike_mid');
     sm.selectChoice('round1_success');
 
-    // Round 2
+    // Round 2: strike correct pattern (middle, low, high, middle) then advance
     sm.selectChoice('advance_round2');
     sm.selectChoice('enter_pattern2');
+    sm.selectChoice('strike_mid');
+    sm.selectChoice('strike_low');
+    sm.selectChoice('strike_high');
+    sm.selectChoice('strike_mid');
     sm.selectChoice('round2_success');
 
     // Round 3
     sm.selectChoice('advance_round3');
     expect(sm.getCurrentStep().id).toBe('round3_playback');
-    expect(sm.getCurrentStep().spokenCue).toContain('high, middle, low, middle, high');
+    expect(sm.getCurrentStep().spokenCue).toContain('Round 3: listen to 5 bells');
     expect(sm.getEvidence().currentRound).toBe(3);
     expect(sm.getEvidence().expectedPattern).toEqual(ROUND_3_PATTERN);
 
@@ -190,7 +238,14 @@ describe('Bone Orchard — Specification & Multi-Round Tests', () => {
     sm.selectChoice('enter_pattern3');
     expect(sm.getCurrentStep().id).toBe('round3_input');
 
-    // Solve Round 3 -> Orchard Victory
+    // Strike Round 3 pattern in order: high, middle, low, middle, high (bell_high, bell_mid, bell_low, bell_mid, bell_high)
+    sm.selectChoice('strike_high');
+    sm.selectChoice('strike_mid');
+    sm.selectChoice('strike_low');
+    sm.selectChoice('strike_mid');
+    sm.selectChoice('strike_high');
+
+    // Simulate what handleStrikeInput() does after evaluating a correct match
     sm.selectChoice('round3_success');
     expect(sm.getCurrentStep().id).toBe('orchard_victory');
     expect(sm.getStatus()).toBe('completed');

@@ -13,6 +13,11 @@ coverage/
 test-results/
 playwright-report/
 
+# Root-level scratch/capture files
+test-*.txt
+out.txt
+err.txt
+
 # OS and Editor metadata
 .DS_Store
 Thumbs.db

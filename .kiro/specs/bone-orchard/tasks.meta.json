@@ -1,0 +1,134 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Strip pitch-sequence text and \"or press 2 to replay\" from playback `spokenCue` fields": [
+      {
+        "executionId": "824d8243-e23c-4000-abf2-3c8298e4678a",
+        "chatSessionId": "sess_341c7862-79be-42b8-8463-4004f649b2ab",
+        "timestamp": 1795153344453
+      },
+      {
+        "executionId": "824d8243-e23c-4000-abf2-3c8298e4678a",
+        "chatSessionId": "sess_341c7862-79be-42b8-8463-4004f649b2ab",
+        "timestamp": 1795153429221
+      }
+    ],
+    "1.2 Strip pitch-sequence text from playback `description` fields": [
+      {
+        "executionId": "824d8243-e23c-4000-abf2-3c8298e4678a",
+        "chatSessionId": "sess_341c7862-79be-42b8-8463-4004f649b2ab",
+        "timestamp": 1795153346091
+      },
+      {
+        "executionId": "824d8243-e23c-4000-abf2-3c8298e4678a",
+        "chatSessionId": "sess_341c7862-79be-42b8-8463-4004f649b2ab",
+        "timestamp": 1795153434348
+      }
+    ],
+    "1.3 Update input step `spokenCue` fields to the canonical prompt": [
+      {
+        "executionId": "824d8243-e23c-4000-abf2-3c8298e4678a",
+        "chatSessionId": "sess_341c7862-79be-42b8-8463-4004f649b2ab",
+        "timestamp": 1795153347780
+      },
+      {
+        "executionId": "824d8243-e23c-4000-abf2-3c8298e4678a",
+        "chatSessionId": "sess_341c7862-79be-42b8-8463-4004f649b2ab",
+        "timestamp": 1795153436186
+      }
+    ],
+    "1.4 Remove debug-choice entries from input step `choices` arrays": [
+      {
+        "executionId": "824d8243-e23c-4000-abf2-3c8298e4678a",
+        "chatSessionId": "sess_341c7862-79be-42b8-8463-4004f649b2ab",
+        "timestamp": 1795153349490
+      },
+      {
+        "executionId": "824d8243-e23c-4000-abf2-3c8298e4678a",
+        "chatSessionId": "sess_341c7862-79be-42b8-8463-4004f649b2ab",
+        "timestamp": 1795153438218
+      }
+    ],
+    "1.5 Rename replay-choice labels to \"Hear the bells again\"": [
+      {
+        "executionId": "824d8243-e23c-4000-abf2-3c8298e4678a",
+        "chatSessionId": "sess_341c7862-79be-42b8-8463-4004f649b2ab",
+        "timestamp": 1795153351030
+      },
+      {
+        "executionId": "824d8243-e23c-4000-abf2-3c8298e4678a",
+        "chatSessionId": "sess_341c7862-79be-42b8-8463-4004f649b2ab",
+        "timestamp": 1795153440247
+      }
+    ],
+    "1. Clean up `game.ts` step definitions": [
+      {
+        "executionId": "824d8243-e23c-4000-abf2-3c8298e4678a",
+        "chatSessionId": "sess_341c7862-79be-42b8-8463-4004f649b2ab",
+        "timestamp": 1795153440336
+      }
+    ],
+    "2.1 Fix the \"progresses to round 1 playback\" test": [
+      {
+        "executionId": "ad3f7b1c-2bc1-4f2e-993f-985f3f6106ae",
+        "chatSessionId": "sess_bee5a7b5-784c-4796-a391-22c3dff3736b",
+        "timestamp": 1795154046802
+      },
+      {
+        "executionId": "ad3f7b1c-2bc1-4f2e-993f-985f3f6106ae",
+        "chatSessionId": "sess_bee5a7b5-784c-4796-a391-22c3dff3736b",
+        "timestamp": 1795154270299
+      }
+    ],
+    "2.2 Fix the \"progresses through Round 2\" test": [
+      {
+        "executionId": "ad3f7b1c-2bc1-4f2e-993f-985f3f6106ae",
+        "chatSessionId": "sess_bee5a7b5-784c-4796-a391-22c3dff3736b",
+        "timestamp": 1795154048418
+      },
+      {
+        "executionId": "ad3f7b1c-2bc1-4f2e-993f-985f3f6106ae",
+        "chatSessionId": "sess_bee5a7b5-784c-4796-a391-22c3dff3736b",
+        "timestamp": 1795154270760
+      }
+    ],
+    "2.3 Fix the \"progresses through Round 3\" test": [
+      {
+        "executionId": "ad3f7b1c-2bc1-4f2e-993f-985f3f6106ae",
+        "chatSessionId": "sess_bee5a7b5-784c-4796-a391-22c3dff3736b",
+        "timestamp": 1795154050030
+      },
+      {
+        "executionId": "ad3f7b1c-2bc1-4f2e-993f-985f3f6106ae",
+        "chatSessionId": "sess_bee5a7b5-784c-4796-a391-22c3dff3736b",
+        "timestamp": 1795154271207
+      }
+    ],
+    "2.4 Add unit tests for forbidden phrases in step definitions": [
+      {
+        "executionId": "ad3f7b1c-2bc1-4f2e-993f-985f3f6106ae",
+        "chatSessionId": "sess_bee5a7b5-784c-4796-a391-22c3dff3736b",
+        "timestamp": 1795154051676
+      },
+      {
+        "executionId": "ad3f7b1c-2bc1-4f2e-993f-985f3f6106ae",
+        "chatSessionId": "sess_bee5a7b5-784c-4796-a391-22c3dff3736b",
+        "timestamp": 1795154271400
+      }
+    ],
+    "2. Update `bone-orchard.test.ts` unit tests": [
+      {
+        "executionId": "ad3f7b1c-2bc1-4f2e-993f-985f3f6106ae",
+        "chatSessionId": "sess_bee5a7b5-784c-4796-a391-22c3dff3736b",
+        "timestamp": 1795154271470
+      }
+    ],
+    "3. Checkpoint — ensure all Vitest unit tests pass": [
+      {
+        "executionId": "3b408778-0924-41a6-b484-9a7f66b5d3aa",
+        "chatSessionId": "sess_bee5a7b5-784c-4796-a391-22c3dff3736b",
+        "timestamp": 1795154786106
+      }
+    ]
+  }
+}

@@ -35,9 +35,9 @@ export function createBoneOrchardConfig(): EngineConfig<OrchardEvidence> {
       id: 'round1_playback',
       title: 'Round 1: Spirit Pattern',
       description:
-        'The bells resonate in sequence: Low Bell [1], High Bell [3], Middle Bell [2]. Remember the sequence.',
+        'The bells resonate in sequence. Remember the order.',
       spokenCue:
-        'Round 1 pattern: low, high, middle. Press 1 when ready to enter your sequence, or press 2 to replay.',
+        'Round 1: listen to 3 bells. Press 1 when ready to enter your sequence.',
       soundCue: {
         id: 'cue_pattern_round1',
         name: 'Round 1 Pattern (Low, High, Middle)',
@@ -56,18 +56,25 @@ export function createBoneOrchardConfig(): EngineConfig<OrchardEvidence> {
         },
         {
           id: 'replay_sequence',
-          label: 'Replay the spirit bell pattern',
+          label: 'Hear the bells again (R)',
           targetStepId: 'round1_playback',
         },
       ],
     },
 
+    /**
+     * Bell strike choices loop back to this step, accumulating player input.
+     * handleStrikeInput() in main.ts evaluates the full sequence and then calls
+     * selectChoice('round1_success') or selectChoice('round1_retry') once all
+     * bells have been struck — both outcome choices must be listed here for
+     * selectChoice() to resolve them.
+     */
     round1_input: {
       id: 'round1_input',
       title: 'Round 1: Enter Pattern',
       description:
         'Strike the bells in order using keys 1, 2, and 3. Press 1 for Low Bell, 2 for Middle Bell, 3 for High Bell.',
-      spokenCue: 'Enter the 3-bell sequence: low, high, middle. Press 1 for low, 2 for middle, 3 for high.',
+      spokenCue: 'Enter the 3 bells. 1 low, 2 middle, 3 high.',
       choices: [
         {
           id: 'strike_low',
@@ -86,18 +93,13 @@ export function createBoneOrchardConfig(): EngineConfig<OrchardEvidence> {
         },
         {
           id: 'round1_success',
-          label: 'Pattern verified',
+          label: 'Pattern correct',
           targetStepId: 'round1_success',
         },
         {
           id: 'round1_retry',
-          label: 'Pattern mismatch retry',
+          label: 'Pattern incorrect',
           targetStepId: 'round1_retry',
-        },
-        {
-          id: 'replay_pattern_help',
-          label: 'Replay the expected pattern',
-          targetStepId: 'round1_playback',
         },
       ],
     },
@@ -157,9 +159,9 @@ export function createBoneOrchardConfig(): EngineConfig<OrchardEvidence> {
       id: 'round2_playback',
       title: 'Round 2: The Whispering Choir',
       description:
-        'Four bells chime in resonant harmony: Middle Bell [2], Low Bell [1], High Bell [3], Middle Bell [2]. Remember the sequence.',
+        'Four bells chime in resonant harmony. Remember the sequence.',
       spokenCue:
-        'Round 2 pattern: middle, low, high, middle. Press 1 when ready to enter your sequence, or press 2 to replay.',
+        'Round 2: listen to 4 bells. Press 1 when ready to enter your sequence.',
       soundCue: {
         id: 'cue_pattern_round2',
         name: 'Round 2 Pattern (Middle, Low, High, Middle)',
@@ -178,18 +180,25 @@ export function createBoneOrchardConfig(): EngineConfig<OrchardEvidence> {
         },
         {
           id: 'replay_sequence2',
-          label: 'Replay the spirit bell pattern',
+          label: 'Hear the bells again (R)',
           targetStepId: 'round2_playback',
         },
       ],
     },
 
+    /**
+     * Bell strike choices loop back to this step, accumulating player input.
+     * handleStrikeInput() in main.ts evaluates the full sequence and then calls
+     * selectChoice('round2_success') or selectChoice('round2_retry') once all
+     * bells have been struck — both outcome choices must be listed here for
+     * selectChoice() to resolve them.
+     */
     round2_input: {
       id: 'round2_input',
       title: 'Round 2: Enter Pattern',
       description:
         'Strike the 4 bells in order using keys 1, 2, and 3. Press 1 for Low Bell, 2 for Middle Bell, 3 for High Bell.',
-      spokenCue: 'Enter the 4-bell sequence: middle, low, high, middle. Press 1 for low, 2 for middle, 3 for high.',
+      spokenCue: 'Enter the 4 bells. 1 low, 2 middle, 3 high.',
       choices: [
         {
           id: 'strike_low',
@@ -208,18 +217,13 @@ export function createBoneOrchardConfig(): EngineConfig<OrchardEvidence> {
         },
         {
           id: 'round2_success',
-          label: 'Pattern verified',
+          label: 'Pattern correct',
           targetStepId: 'round2_success',
         },
         {
           id: 'round2_retry',
-          label: 'Pattern mismatch retry',
+          label: 'Pattern incorrect',
           targetStepId: 'round2_retry',
-        },
-        {
-          id: 'replay_pattern_help2',
-          label: 'Replay the expected pattern',
-          targetStepId: 'round2_playback',
         },
       ],
     },
@@ -279,9 +283,9 @@ export function createBoneOrchardConfig(): EngineConfig<OrchardEvidence> {
       id: 'round3_playback',
       title: 'Round 3: The Grand Ritual',
       description:
-        'Five bells chime across the misty orchard: High Bell [3], Middle Bell [2], Low Bell [1], Middle Bell [2], High Bell [3]. Remember the sequence.',
+        'Five bells chime across the misty orchard. Remember the sequence.',
       spokenCue:
-        'Round 3 pattern: high, middle, low, middle, high. Press 1 when ready to enter your sequence, or press 2 to replay.',
+        'Round 3: listen to 5 bells. Press 1 when ready to enter your sequence.',
       soundCue: {
         id: 'cue_pattern_round3',
         name: 'Round 3 Pattern (High, Middle, Low, Middle, High)',
@@ -300,18 +304,25 @@ export function createBoneOrchardConfig(): EngineConfig<OrchardEvidence> {
         },
         {
           id: 'replay_sequence3',
-          label: 'Replay the spirit bell pattern',
+          label: 'Hear the bells again (R)',
           targetStepId: 'round3_playback',
         },
       ],
     },
 
+    /**
+     * Bell strike choices loop back to this step, accumulating player input.
+     * handleStrikeInput() in main.ts evaluates the full sequence and then calls
+     * selectChoice('round3_success') or selectChoice('round3_retry') once all
+     * bells have been struck — both outcome choices must be listed here for
+     * selectChoice() to resolve them.
+     */
     round3_input: {
       id: 'round3_input',
       title: 'Round 3: Enter Pattern',
       description:
         'Strike the 5 bells in order using keys 1, 2, and 3. Press 1 for Low Bell, 2 for Middle Bell, 3 for High Bell.',
-      spokenCue: 'Enter the 5-bell sequence: high, middle, low, middle, high. Press 1 for low, 2 for middle, 3 for high.',
+      spokenCue: 'Enter the 5 bells. 1 low, 2 middle, 3 high.',
       choices: [
         {
           id: 'strike_low',
@@ -330,18 +341,13 @@ export function createBoneOrchardConfig(): EngineConfig<OrchardEvidence> {
         },
         {
           id: 'round3_success',
-          label: 'Pattern verified',
+          label: 'Pattern correct',
           targetStepId: 'orchard_victory',
         },
         {
           id: 'round3_retry',
-          label: 'Pattern mismatch retry',
+          label: 'Pattern incorrect',
           targetStepId: 'round3_retry',
-        },
-        {
-          id: 'replay_pattern_help3',
-          label: 'Replay the expected pattern',
-          targetStepId: 'round3_playback',
         },
       ],
     },

@@ -148,9 +148,8 @@ describe('Bones Engine Property-Based Invariant Tests', () => {
   it('Property: generic inventory items guard choice availability and persist across transitions', () => {
     fc.assert(
       fc.property(
-        fc.string({ minLength: 1, maxLength: 10 }),
-        fc.string({ minLength: 1, maxLength: 10 }),
-        (itemA, itemB) => {
+        fc.uniqueArray(fc.string({ minLength: 1, maxLength: 10 }), { minLength: 2, maxLength: 2 }),
+        ([itemA, itemB]) => {
           const stepA: Step = {
             id: 'step_a',
             title: 'Step A',
