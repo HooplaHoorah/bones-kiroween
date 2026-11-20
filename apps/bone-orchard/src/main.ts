@@ -8,6 +8,8 @@ const scheduler = new CueScheduler();
 let stateMachine: BonesStateMachine<OrchardEvidence>;
 let inputRouter: KeyboardInputRouter;
 let playerSequence: string[] = [];
+let assistMode = false;
+let skipNextAnnouncement = false;
 
 const startSection = document.getElementById('start-section') as HTMLElement;
 const startBtn = document.getElementById('start-btn') as HTMLButtonElement;
@@ -348,6 +350,16 @@ function startGame(): void {
   window.addEventListener('keydown', (e) => {
     if (stateMachine) {
       const stepId = stateMachine.getCurrentStep().id;
+      if ((e.key || '').toLowerCase() === 'a' || e.code === 'KeyA') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        assistMode = !assistMode;
+        const msg = assistMode
+          ? 'Assist on: bell names will be spoken and shown'
+          : 'Assist off';
+        stateMachine.getAnnouncer().announce(msg, { priority: 'assertive' });
+        return;
+      }
       const replayChoice = PLAYBACK_REPLAY_CHOICE[stepId];
       if (replayChoice && ((e.key || '').toLowerCase() === 'r' || e.code === 'KeyR')) {
         e.preventDefault();
@@ -378,6 +390,11 @@ function startGame(): void {
           if (stepId === 'round1_input') stateMachine.selectChoice('replay_pattern_help');
           else if (stepId === 'round2_input') stateMachine.selectChoice('replay_pattern_help2');
           else if (stepId === 'round3_input') stateMachine.selectChoice('replay_pattern_help3');
+        }
+        if (['4','5','6'].includes(key) || ['Digit4','Digit5','Digit6','Numpad4','Numpad5','Numpad6'].includes(code)) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          return; // no live region, caption, or log update
         }
       }
     }
