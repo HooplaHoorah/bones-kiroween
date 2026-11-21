@@ -188,7 +188,7 @@ Surgical changes to bring the existing Bone Orchard app into full conformance wi
     - Add assertions that captions contain `'Bell 1 of 3'`, `'Bell 2 of 3'`, `'Bell 3 of 3'` respectively, and that live region does **not** contain the pitch words `'low'`, `'middle'`, `'high'` after each strike
     - _Requirements: ORCH-12 (AC-15)_
 
-  - [ ] 7.2 Update test (e): fix input-mode announcement assertion
+  - [x] 7.2 Update test (e): fix input-mode announcement assertion
     - Replace `expect(await liveAnnouncer.textContent()).toContain('Enter the 3-bell sequence: low, high, middle')` with `expect(await liveAnnouncer.textContent()).toContain('Enter the 3 bells. 1 low, 2 middle, 3 high.')`
     - _Requirements: ORCH-11 (AC-13)_
 

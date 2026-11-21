@@ -246,7 +246,7 @@ describe('Playwright End-to-End Keyboard Tests (real Chromium)', () => {
     // Advance to pattern input: Press 1
     await page.keyboard.press('Digit1');
     await page.waitForTimeout(200);
-    expect(await liveAnnouncer.textContent()).toContain('Enter the 3-bell sequence: low, high, middle');
+    expect(await liveAnnouncer.textContent()).toContain('Enter the 3 bells. 1 low, 2 middle, 3 high.');
 
     // Strike sequence: 1 (Low Bell) -> 3 (High Bell) -> 2 (Middle Bell)
     // Assist is off: captions give the bell position only and the live region has no pitch words
