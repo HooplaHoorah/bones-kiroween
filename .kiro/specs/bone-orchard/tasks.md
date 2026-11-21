@@ -157,7 +157,7 @@ Surgical changes to bring the existing Bone Orchard app into full conformance wi
     - In the `onHelp` callback: append `' Press A to toggle Assist mode — when on, bell pitch names are spoken and captioned.'` to the help string
     - _Requirements: ORCH-11_
 
-- [ ] 5. Update `index.html` — Assist button and controls legend
+- [x] 5. Update `index.html` — Assist button and controls legend
   - [x] 5.1 Add Assist toggle button to the quick controls bar
     - In the `<section aria-label="Quick controls">` block, add after the Mute button:
       ```html
@@ -174,7 +174,7 @@ Surgical changes to bring the existing Bone Orchard app into full conformance wi
       ```
     - _Requirements: ORCH-11_
 
-  - [ ] 5.3 Wire the Assist button in `main.ts`
+  - [x] 5.3 Wire the Assist button in `main.ts`
     - Retrieve `document.getElementById('assist-btn') as HTMLButtonElement` alongside the other button declarations at the top of `main.ts`
     - Add a `click` listener that toggles `assistMode`, updates `aria-pressed`, and fires the same announcement as the key A handler
     - _Requirements: ORCH-11_

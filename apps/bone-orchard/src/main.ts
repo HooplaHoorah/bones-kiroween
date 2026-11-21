@@ -22,6 +22,7 @@ const lookBtn = document.getElementById('look-btn') as HTMLButtonElement;
 const repeatBtn = document.getElementById('repeat-btn') as HTMLButtonElement;
 const muteBtn = document.getElementById('mute-btn') as HTMLButtonElement;
 const restartBtn = document.getElementById('restart-btn') as HTMLButtonElement;
+const assistBtn = document.getElementById('assist-btn') as HTMLButtonElement;
 
 function appendLog(text: string, type: 'speech' | 'cue' | 'info' = 'info'): void {
   const timeStr = new Date().toLocaleTimeString();
@@ -368,6 +369,16 @@ function handleStrikeInput(cueId: string, currentAssistMode: boolean): void {
   }
 }
 
+// Task 4.2 / 5.3: one Assist toggle shared by key A and the Assist Mode button
+function toggleAssist(): void {
+  assistMode = !assistMode;
+  assistBtn?.setAttribute('aria-pressed', assistMode ? 'true' : 'false');
+  const msg = assistMode
+    ? 'Assist on: bell names will be spoken and shown'
+    : 'Assist off';
+  stateMachine.getAnnouncer().announce(msg, { priority: 'assertive' });
+}
+
 function toggleMute(): void {
   const isMuted = audio.toggleMute();
   if (muteBtn) {
@@ -463,11 +474,7 @@ function startGame(): void {
       if ((e.key || '').toLowerCase() === 'a' || e.code === 'KeyA') {
         e.preventDefault();
         e.stopImmediatePropagation();
-        assistMode = !assistMode;
-        const msg = assistMode
-          ? 'Assist on: bell names will be spoken and shown'
-          : 'Assist off';
-        stateMachine.getAnnouncer().announce(msg, { priority: 'assertive' });
+        toggleAssist();
         return;
       }
 
@@ -517,6 +524,7 @@ function startGame(): void {
 
   lookBtn?.addEventListener('click', describeRoundAndControls);
   muteBtn?.addEventListener('click', toggleMute);
+  assistBtn?.addEventListener('click', toggleAssist);
   repeatBtn?.addEventListener('click', () => {
     const stepId = stateMachine?.getCurrentStep()?.id || '';
     if (
