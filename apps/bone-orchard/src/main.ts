@@ -112,12 +112,12 @@ export function updateLiveAnnouncer(text: string): void {
   }, 50);
 }
 
-// Task 4.7: Respect skipNextAnnouncement at the top of handleAnnouncement
+// Task 4.7: Respect skipNextAnnouncement. After a merged final-bell update the live
+// region has already said everything, so only the live-region write is skipped; the
+// title, caption, event log, sound and choices still update (design.md).
 function handleAnnouncement(announcement: Announcement): void {
-  if (skipNextAnnouncement) {
-    skipNextAnnouncement = false;
-    return;
-  }
+  const skipLiveRegion = skipNextAnnouncement;
+  skipNextAnnouncement = false;
 
   const roomTitleEl = document.getElementById('room-title');
   if (roomTitleEl && stateMachine) {
@@ -136,12 +136,14 @@ function handleAnnouncement(announcement: Announcement): void {
     soundCueId === 'cue_pattern_round3';
 
   const textToSpeak = announcement.spokenText || announcement.text;
-  if (isPatternCue) {
-    // Task 4.4: the live region announces the start of playback once, with no pitch
-    // names regardless of mode.
-    updateLiveAnnouncer(`Round ${getCurrentRound()}: listen to ${getExpectedPattern().length} bells.`);
-  } else {
-    updateLiveAnnouncer(textToSpeak);
+  if (!skipLiveRegion) {
+    if (isPatternCue) {
+      // Task 4.4: the live region announces the start of playback once, with no pitch
+      // names regardless of mode.
+      updateLiveAnnouncer(`Round ${getCurrentRound()}: listen to ${getExpectedPattern().length} bells.`);
+    } else {
+      updateLiveAnnouncer(textToSpeak);
+    }
   }
   const isInputStepAnnouncement =
     !!currentStep &&

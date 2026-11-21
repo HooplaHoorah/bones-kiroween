@@ -142,7 +142,7 @@ Surgical changes to bring the existing Bone Orchard app into full conformance wi
     - Update all call sites (`keydown` handler keys 1/2/3, the three `click` handlers in `renderInputMode`) to pass `assistMode`
     - _Requirements: ORCH-13 (AC-18)_
 
-  - [-] 4.7 Update `handleAnnouncement()` to respect `skipNextAnnouncement`
+  - [x] 4.7 Update `handleAnnouncement()` to respect `skipNextAnnouncement`
     - At the top of `handleAnnouncement`, before any DOM writes, add:
       ```ts
       if (skipNextAnnouncement) {
