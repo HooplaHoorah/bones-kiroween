@@ -491,4 +491,36 @@ describe('Playwright End-to-End Keyboard Tests (real Chromium)', () => {
 
     await context.close();
   });
+
+  it('(i) AC-17: keys 4, 5 and 6 do nothing during input', async () => {
+    const { context, page, press } = await openOrchard();
+    await press('Digit1'); // Round 1 playback
+    await press('Digit1', 200); // Round 1 input
+    expect(await page.locator('#room-title').textContent()).toBe('Round 1: Enter Pattern');
+
+    const state = () =>
+      page.evaluate(() => ({
+        live: document.getElementById('aria-live-announcer')?.textContent,
+        caption: document.getElementById('caption-display')?.textContent,
+        logCount: document.querySelectorAll('#event-log .log-entry').length,
+        title: document.getElementById('room-title')?.textContent,
+      }));
+    const before = await state();
+    expect(before.live).toContain('Enter the 3 bells');
+
+    for (const key of ['Digit4', 'Digit5', 'Digit6']) {
+      await press(key, 100);
+      expect(await state()).toEqual(before);
+    }
+
+    // Only the three bell-strike buttons and the replay button are rendered
+    const buttons = await page.locator('#choices-container button').allTextContents();
+    expect(buttons.length).toBe(4);
+    expect(buttons[0]).toContain('Strike Bell 1');
+    expect(buttons[1]).toContain('Strike Bell 2');
+    expect(buttons[2]).toContain('Strike Bell 3');
+    expect(buttons[3]).toContain('Hear the bells again (R)');
+
+    await context.close();
+  });
 });

@@ -220,7 +220,7 @@ Surgical changes to bring the existing Bone Orchard app into full conformance wi
     - Wait for all three bell captions; assert each contains the bell's `pitchWord`
     - _Requirements: ORCH-11 (AC-16)_
 
-  - [ ] 7.8 Add test (i): AC-17 — keys 4–6 inert during input
+  - [x] 7.8 Add test (i): AC-17 — keys 4–6 inert during input
     - Advance to Round 1 input step
     - Record the current `textContent` of `#aria-live-announcer`
     - Press Digit4, Digit5, Digit6 in sequence; wait 100 ms after each
