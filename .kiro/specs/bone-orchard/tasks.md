@@ -108,7 +108,7 @@ Surgical changes to bring the existing Bone Orchard app into full conformance wi
       ```
     - _Requirements: ORCH-04 (AC-17)_
 
-  - [-] 4.4 Update `playPatternCues()` signature and body for Assist-aware output
+  - [x] 4.4 Update `playPatternCues()` signature and body for Assist-aware output
     - Change the function signature to `function playPatternCues(currentAssistMode: boolean): void`
     - Update the `scheduler.playSequence` per-item callback:
       - When `currentAssistMode` is `true`: caption = `${cue.name} (${cue.pitchWord})`, log = `CUE ${index+1}/${pattern.length}: ${cue.name} (${cue.pitchWord})`

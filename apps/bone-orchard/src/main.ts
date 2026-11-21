@@ -67,8 +67,9 @@ function playPatternCues(currentAssistMode: boolean): void {
     (item, index) => {
       audio.playCue(item.id);
       if (currentAssistMode) {
-        captionDisplay.textContent = `[Pattern ${index + 1}/${pattern.length}] ${item.cue.name} (${item.cue.pitchWord})`;
-        appendLog(`CUE ${index + 1}/${pattern.length}: ${item.cue.name} (${item.cue.pitchWord})`, 'cue');
+        const cue = ORCHARD_CUES[item.id];
+        captionDisplay.textContent = `${cue.name} (${cue.pitchWord})`;
+        appendLog(`CUE ${index + 1}/${pattern.length}: ${cue.name} (${cue.pitchWord})`, 'cue');
       } else {
         captionDisplay.textContent = `Bell ${index + 1} of ${pattern.length}`;
         appendLog(`Bell ${index + 1} of ${pattern.length} rang.`, 'cue');
@@ -83,7 +84,10 @@ function playPatternCues(currentAssistMode: boolean): void {
           const pitchList = pattern
             .map((id) => `${ORCHARD_CUES[id].name} (${ORCHARD_CUES[id].pitchWord})`)
             .join(', ');
-          captionDisplay.textContent = `Round ${round} pattern complete: ${pitchList}. Press 1 when ready, or R to replay.`;
+          const summary = `Round ${round} pattern complete: ${pitchList}. Press 1 when ready, or R to replay.`;
+          // Assist ON: bell names are spoken (live region) as well as captioned (ORCH-11, AC-16)
+          captionDisplay.textContent = summary;
+          updateLiveAnnouncer(summary);
         } else {
           captionDisplay.textContent = `Round ${round} playback complete. Press 1 when ready, or R to replay.`;
         }
@@ -125,23 +129,27 @@ function handleAnnouncement(announcement: Announcement): void {
     scheduler.cancel();
   }
 
+  const soundCueId = announcement.soundCue?.id || '';
+  const isPatternCue =
+    soundCueId === 'cue_pattern_round1' ||
+    soundCueId === 'cue_pattern_round2' ||
+    soundCueId === 'cue_pattern_round3';
+
   const textToSpeak = announcement.spokenText || announcement.text;
-  updateLiveAnnouncer(textToSpeak);
+  if (isPatternCue) {
+    // Task 4.4: the live region announces the start of playback once, with no pitch
+    // names regardless of mode.
+    updateLiveAnnouncer(`Round ${getCurrentRound()}: listen to ${getExpectedPattern().length} bells.`);
+  } else {
+    updateLiveAnnouncer(textToSpeak);
+  }
   captionDisplay.textContent = announcement.text;
   appendLog(`SPOKEN: ${textToSpeak}`, 'speech');
 
   if (announcement.soundCue) {
     appendLog(`AUDIO CUE: ${announcement.soundCue.name}`, 'cue');
-    if (
-      announcement.soundCue.id === 'cue_pattern_round1' ||
-      announcement.soundCue.id === 'cue_pattern_round2' ||
-      announcement.soundCue.id === 'cue_pattern_round3'
-    ) {
-      // Task 4.4: announce the start of playback (no pitch names regardless of mode),
-      // then play the pattern with the current assist mode.
-      const pattern = getExpectedPattern();
-      const round = getCurrentRound();
-      updateLiveAnnouncer(`Round ${round}: listen to ${pattern.length} bells.`);
+    if (isPatternCue) {
+      // Task 4.4: play the pattern with the current assist mode.
       playPatternCues(assistMode);
     } else if (announcement.soundCue.id === 'cue_error_dissonance') {
       audio.playError();

@@ -40,7 +40,7 @@ export function createBoneOrchardConfig(): EngineConfig<OrchardEvidence> {
         'Round 1: listen to 3 bells. Press 1 when ready to enter your sequence.',
       soundCue: {
         id: 'cue_pattern_round1',
-        name: 'Round 1 Pattern (Low, High, Middle)',
+        name: 'Round 1 Pattern',
         pan: 0,
         directionalText: 'center',
       },
@@ -172,7 +172,7 @@ export function createBoneOrchardConfig(): EngineConfig<OrchardEvidence> {
         'Round 2: listen to 4 bells. Press 1 when ready to enter your sequence.',
       soundCue: {
         id: 'cue_pattern_round2',
-        name: 'Round 2 Pattern (Middle, Low, High, Middle)',
+        name: 'Round 2 Pattern',
         pan: 0,
         directionalText: 'center',
       },
@@ -303,7 +303,7 @@ export function createBoneOrchardConfig(): EngineConfig<OrchardEvidence> {
         'Round 3: listen to 5 bells. Press 1 when ready to enter your sequence.',
       soundCue: {
         id: 'cue_pattern_round3',
-        name: 'Round 3 Pattern (High, Middle, Low, Middle, High)',
+        name: 'Round 3 Pattern',
         pan: 0,
         directionalText: 'center',
       },
