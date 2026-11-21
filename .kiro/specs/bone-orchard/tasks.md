@@ -237,7 +237,7 @@ Surgical changes to bring the existing Bone Orchard app into full conformance wi
     - Assert that value contains `'3 of 3'` and either `'correct'` or `'incorrect'`
     - _Requirements: ORCH-13 (AC-18)_
 
-- [ ] 8. Final checkpoint — full test suite passes
+- [x] 8. Final checkpoint — full test suite passes
   - Ensure all Vitest tests (unit, property, and Playwright) pass. Ask the user if any test requires investigation.
 
 ## Notes
