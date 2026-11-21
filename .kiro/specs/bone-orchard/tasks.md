@@ -167,7 +167,7 @@ Surgical changes to bring the existing Bone Orchard app into full conformance wi
       ```
     - _Requirements: ORCH-11_
 
-  - [ ] 5.2 Add key A entry to the controls legend
+  - [x] 5.2 Add key A entry to the controls legend
     - In the `<nav aria-label="Game shortcuts" class="controls-legend">` block, add after the `<kbd>H</kbd> Help` entry:
       ```html
       <span><kbd>A</kbd> Assist Mode</span>
