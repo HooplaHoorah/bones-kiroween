@@ -183,7 +183,7 @@ Surgical changes to bring the existing Bone Orchard app into full conformance wi
   - Ensure all tests pass. Ask the user if anything is unclear.
 
 - [ ] 7. Update `spike.playwright.test.ts` — align existing tests and add AC-15 through AC-18
-  - [ ] 7.1 Update test (e): remove stale pitch-word assertions during Assist-OFF input
+  - [x] 7.1 Update test (e): remove stale pitch-word assertions during Assist-OFF input
     - Remove the per-strike assertions that `captionDisplay` and `liveAnnouncer` contain `'low'` / `'high'` / `'middle'` after striking keys 1, 3, 2
     - Add assertions that captions contain `'Bell 1 of 3'`, `'Bell 2 of 3'`, `'Bell 3 of 3'` respectively, and that live region does **not** contain the pitch words `'low'`, `'middle'`, `'high'` after each strike
     - _Requirements: ORCH-12 (AC-15)_

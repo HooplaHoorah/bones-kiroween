@@ -237,11 +237,11 @@ describe('Playwright End-to-End Keyboard Tests (real Chromium)', () => {
     await page.waitForTimeout(200);
     expect(await liveAnnouncer.textContent()).toContain('Three ancient spirit bells');
 
-    // Advance to Round 1 playback: Press 1
+    // Advance to Round 1 playback: Press 1 (Assist is off by default: no pitch names)
     await page.keyboard.press('Digit1');
     await page.waitForTimeout(200);
-    expect(await liveAnnouncer.textContent()).toContain('Round 1 pattern');
-    expect(await liveAnnouncer.textContent()).toContain('low, high, middle');
+    expect(await liveAnnouncer.textContent()).toContain('Round 1: listen to 3 bells');
+    expect(await liveAnnouncer.textContent()).not.toMatch(/\b(low|middle|high)\b/i);
 
     // Advance to pattern input: Press 1
     await page.keyboard.press('Digit1');
@@ -249,24 +249,22 @@ describe('Playwright End-to-End Keyboard Tests (real Chromium)', () => {
     expect(await liveAnnouncer.textContent()).toContain('Enter the 3-bell sequence: low, high, middle');
 
     // Strike sequence: 1 (Low Bell) -> 3 (High Bell) -> 2 (Middle Bell)
-    // Every strike has spoken and caption equivalent with pitch words ("low", "middle", "high")
+    // Assist is off: captions give the bell position only and the live region has no pitch words
+    const pitchWords = /\b(low|middle|high)\b/i;
     await page.keyboard.press('Digit1');
     await page.waitForTimeout(100);
-    expect(await captionDisplay.textContent()).toContain('Low Bell');
-    expect(await captionDisplay.textContent()).toContain('low');
-    expect(await liveAnnouncer.textContent()).toContain('low');
+    expect(await captionDisplay.textContent()).toContain('Bell 1 of 3');
+    expect(await liveAnnouncer.textContent()).not.toMatch(pitchWords);
 
     await page.keyboard.press('Digit3');
     await page.waitForTimeout(100);
-    expect(await captionDisplay.textContent()).toContain('High Bell');
-    expect(await captionDisplay.textContent()).toContain('high');
-    expect(await liveAnnouncer.textContent()).toContain('high');
+    expect(await captionDisplay.textContent()).toContain('Bell 2 of 3');
+    expect(await liveAnnouncer.textContent()).not.toMatch(pitchWords);
 
     await page.keyboard.press('Digit2');
     await page.waitForTimeout(100);
-    expect(await captionDisplay.textContent()).toContain('Middle Bell');
-    expect(await captionDisplay.textContent()).toContain('middle');
-    expect(await liveAnnouncer.textContent()).toContain('middle');
+    expect(await captionDisplay.textContent()).toContain('Bell 3 of 3');
+    expect(await liveAnnouncer.textContent()).not.toMatch(pitchWords);
 
     // Wait for pattern evaluation (400ms in app)
     await page.waitForTimeout(500);
