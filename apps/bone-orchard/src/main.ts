@@ -414,7 +414,7 @@ function startGame(): void {
       );
     } else if (step.id.includes('playback')) {
       stateMachine.getAnnouncer().announce(
-        `Round ${round} of 3 pattern playback. ${step.description} Press 1 when ready to enter your sequence, or 2 to replay. Press M to mute audio cues. Press X to restart.${assistSuffix}`,
+        `Round ${round} of 3 pattern playback. ${step.description} Press 1 when ready to enter your sequence, or R to replay. Press M to mute audio cues. Press X to restart.${assistSuffix}`,
         { priority: 'polite' }
       );
     } else {

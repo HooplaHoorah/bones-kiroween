@@ -76,7 +76,7 @@ Surgical changes to bring the existing Bone Orchard app into full conformance wi
 - [x] 3. Checkpoint — ensure all Vitest unit tests pass
   - Ensure all tests pass before proceeding to `main.ts`. Ask the user if anything is unclear.
 
-- [ ] 4. Update `main.ts` — Assist mode, merged final-bell, and input hardening
+- [x] 4. Update `main.ts` — Assist mode, merged final-bell, and input hardening
   - [x] 4.1 Declare module-level flags
     - Add `let assistMode = false;` and `let skipNextAnnouncement = false;` after the existing `let playerSequence: string[] = [];` declaration
     - _Requirements: ORCH-11, ORCH-13_
@@ -152,7 +152,7 @@ Surgical changes to bring the existing Bone Orchard app into full conformance wi
       ```
     - _Requirements: ORCH-08, ORCH-13 (AC-11)_
 
-  - [ ] 4.8 Update the L (look) and H (help) announcement text to mention Assist
+  - [x] 4.8 Update the L (look) and H (help) announcement text to mention Assist
     - In `describeRoundAndControls()`: append `' Press A to toggle Assist mode (currently ${assistMode ? "on" : "off"}).'` to all three branches (input, playback, and fallback)
     - In the `onHelp` callback: append `' Press A to toggle Assist mode — when on, bell pitch names are spoken and captioned.'` to the help string
     - _Requirements: ORCH-11_
