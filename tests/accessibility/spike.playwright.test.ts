@@ -446,4 +446,49 @@ describe('Playwright End-to-End Keyboard Tests (real Chromium)', () => {
 
     await context.close();
   });
+
+  it('(h) AC-16: with Assist on, pitch names appear in captions and the live region during playback', async () => {
+    const { context, page, press } = await openOrchard();
+    const live = page.locator('#aria-live-announcer');
+
+    await press('KeyA');
+    expect(await live.textContent()).toContain('Assist on: bell names will be spoken and shown');
+
+    await startCollectors(page);
+    await press('Digit1', 0); // Round 1 playback
+    const pattern = ROUND_PATTERNS[1];
+    const bellCaptions = () =>
+      page.evaluate(() =>
+        ((window as any).__captions as string[]).filter((c) => / Bell \((low|middle|high)\)$/.test(c))
+      );
+
+    // First bell caption carries the first bell's pitch word
+    await page.waitForFunction(
+      () => ((window as any).__captions as string[]).some((c) => / Bell \((low|middle|high)\)$/.test(c)),
+      undefined,
+      { timeout: 5000 }
+    );
+    expect((await bellCaptions())[0]).toContain(ORCHARD_CUES[pattern[0]].pitchWord);
+
+    // All bell captions, in order, each carry that bell's pitch word
+    await page.waitForFunction(
+      (n) => ((window as any).__captions as string[]).filter((c) => / Bell \((low|middle|high)\)$/.test(c)).length >= n,
+      pattern.length,
+      { timeout: 5000 }
+    );
+    const captions = await bellCaptions();
+    expect(captions.length).toBe(pattern.length);
+    pattern.forEach((cueId, i) => expect(captions[i]).toContain(ORCHARD_CUES[cueId].pitchWord));
+
+    // The live region speaks the bell names once playback completes
+    await page.waitForFunction(
+      () => (document.getElementById('aria-live-announcer')?.textContent || '').includes('pattern complete'),
+      undefined,
+      { timeout: 5000 }
+    );
+    const spoken = (await live.textContent()) || '';
+    for (const cueId of pattern) expect(spoken).toContain(ORCHARD_CUES[cueId].pitchWord);
+
+    await context.close();
+  });
 });

@@ -213,7 +213,7 @@ Surgical changes to bring the existing Bone Orchard app into full conformance wi
     - Assert that none of the collected live-region strings contain the standalone words `'low'`, `'middle'`, or `'high'` (case-insensitive)
     - _Requirements: ORCH-12 (AC-15)_
 
-  - [ ] 7.7 Add test (h): AC-16 — Assist ON pitch display during playback
+  - [x] 7.7 Add test (h): AC-16 — Assist ON pitch display during playback
     - Start game, press A (Assist on), assert live region contains `'Assist on: bell names will be spoken and shown'`
     - Advance to Round 1 playback
     - Wait for the first bell caption to appear; assert it contains the expected `pitchWord` from `ORCHARD_CUES`
