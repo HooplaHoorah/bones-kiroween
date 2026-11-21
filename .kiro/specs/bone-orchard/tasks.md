@@ -196,7 +196,7 @@ Surgical changes to bring the existing Bone Orchard app into full conformance wi
     - Replace `expect(patternText).toContain('Round 1 pattern: low, high, middle')` with `expect(patternText).toContain('Round 1: listen to 3 bells')`
     - _Requirements: ORCH-12 (AC-15)_
 
-  - [ ] 7.4 Update test (f): fix per-bell caption and summary caption assertions during playback
+  - [x] 7.4 Update test (f): fix per-bell caption and summary caption assertions during playback
     - Replace the `captionHas('Low Bell (low)')` etc. assertions with `captionHas('Bell 1 of 3')`, `captionHas('Bell 2 of 3')`, `captionHas('Bell 3 of 3')` (Assist is OFF in test f)
     - Replace `captionHas('Round 1 pattern complete: Low Bell (low), High Bell (high), Middle Bell (middle)')` with `captionHas('Round 1 playback complete')`
     - _Requirements: ORCH-12 (AC-15)_

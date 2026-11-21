@@ -287,7 +287,7 @@ describe('Playwright End-to-End Keyboard Tests (real Chromium)', () => {
     await context.close();
   });
 
-  it('(f) Bone Orchard: R repeats the pattern with spoken + captioned pitch words, L describes the round, rounds 2-3 with a recoverable mistake and victory', async () => {
+  it('(f) Bone Orchard: R repeats the pattern with position-only captions (Assist off), L describes the round, rounds 2-3 with a recoverable mistake and victory', async () => {
     const context = await browser.newContext();
     const page = await context.newPage();
     await page.goto(orchardUrl);
@@ -310,12 +310,12 @@ describe('Playwright End-to-End Keyboard Tests (real Chromium)', () => {
     await press('Digit1'); // Round 1 playback
     const patternText = await live.textContent();
     expect(patternText).toContain('Round 1: listen to 3 bells');
-    // Captions name every bell with its pitch word during playback
-    await captionHas('Low Bell (low)');
-    await captionHas('High Bell (high)');
-    await captionHas('Middle Bell (middle)');
-    // After playback the caption summarises the whole pattern with pitch words
-    await captionHas('Round 1 pattern complete: Low Bell (low), High Bell (high), Middle Bell (middle)');
+    // Assist is off: captions give each bell's position only during playback
+    await captionHas('Bell 1 of 3');
+    await captionHas('Bell 2 of 3');
+    await captionHas('Bell 3 of 3');
+    // After playback the caption says playback is complete (no pitch words with Assist off)
+    await captionHas('Round 1 playback complete');
     // L describes the round and its controls
     await press('KeyL');
     expect(await live.textContent()).toContain('Round 1 of 3 pattern playback');
@@ -324,10 +324,10 @@ describe('Playwright End-to-End Keyboard Tests (real Chromium)', () => {
     // R repeats the pattern (not L's description), twice in a row, same text both times
     await press('KeyR');
     expect(await live.textContent()).toBe(patternText);
-    await captionHas('Low Bell (low)');
+    await captionHas('Bell 1 of 3');
     await press('KeyR');
     expect(await live.textContent()).toBe(patternText);
-    await captionHas('Middle Bell (middle)');
+    await captionHas('Bell 3 of 3');
 
     // Round 1: enter 1-3-2
     await press('Digit1');
