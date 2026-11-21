@@ -130,7 +130,7 @@ Surgical changes to bring the existing Bone Orchard app into full conformance wi
     - Update the call site in `renderChoices()` to pass `assistMode`
     - _Requirements: ORCH-07, ORCH-11, ORCH-12_
 
-  - [-] 4.6 Update `handleStrikeInput()` for merged final-bell announcement
+  - [x] 4.6 Update `handleStrikeInput()` for merged final-bell announcement
     - Change signature to `function handleStrikeInput(cueId: string, currentAssistMode: boolean): void`
     - For non-final bells (unchanged logic): caption and log entries must omit pitch names when `currentAssistMode` is `false`; include them when `true`
     - For the final bell (`playerSequence.length === pattern.length` after push):
