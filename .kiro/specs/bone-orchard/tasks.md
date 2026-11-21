@@ -158,7 +158,7 @@ Surgical changes to bring the existing Bone Orchard app into full conformance wi
     - _Requirements: ORCH-11_
 
 - [ ] 5. Update `index.html` — Assist button and controls legend
-  - [ ] 5.1 Add Assist toggle button to the quick controls bar
+  - [x] 5.1 Add Assist toggle button to the quick controls bar
     - In the `<section aria-label="Quick controls">` block, add after the Mute button:
       ```html
       <button id="assist-btn" class="choice-btn" style="width: auto; padding: 0.5rem 1rem; font-size: 0.95rem;" type="button" aria-pressed="false">
