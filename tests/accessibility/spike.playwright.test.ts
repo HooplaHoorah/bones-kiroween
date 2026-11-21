@@ -1,9 +1,10 @@
 // @vitest-environment node
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { chromium, Browser } from 'playwright';
+import { chromium, Browser, Page } from 'playwright';
 import { createServer, ViteDevServer } from 'vite';
 import { AxeBuilder } from '@axe-core/playwright';
 import path from 'path';
+import { ORCHARD_CUES, ROUND_PATTERNS } from '../../apps/bone-orchard/src/cues';
 
 describe('Playwright End-to-End Keyboard Tests (real Chromium)', () => {
   let echoServer: ViteDevServer | undefined;
@@ -361,6 +362,87 @@ describe('Playwright End-to-End Keyboard Tests (real Chromium)', () => {
 
     // Focus never left the application container
     expect(await gameSection.evaluate((el) => el === document.activeElement)).toBe(true);
+
+    await context.close();
+  });
+
+  // ── Helpers for the Assist-mode and input-key tests (g)-(j) ──────────────
+  const PITCH_WORDS = /\b(low|middle|high)\b/i;
+
+  async function openOrchard() {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.goto(orchardUrl);
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(200);
+    const press = async (key: string, wait = 150) => {
+      await page.keyboard.press(key);
+      await page.waitForTimeout(wait);
+    };
+    return { context, page, press };
+  }
+
+  // Records every non-empty value written to the live region and the caption.
+  async function startCollectors(page: Page) {
+    await page.evaluate(() => {
+      const w = window as any;
+      w.__live = [];
+      w.__captions = [];
+      const live = document.getElementById('aria-live-announcer')!;
+      const cap = document.getElementById('caption-display')!;
+      const opts = { childList: true, characterData: true, subtree: true };
+      w.__observers = [
+        new MutationObserver(() => {
+          if (live.textContent) w.__live.push(live.textContent);
+        }),
+        new MutationObserver(() => {
+          if (cap.textContent) w.__captions.push(cap.textContent);
+        }),
+      ];
+      w.__observers[0].observe(live, opts);
+      w.__observers[1].observe(cap, opts);
+      w.__logStart = document.querySelectorAll('#event-log .log-entry').length;
+    });
+  }
+
+  const liveValues = (page: Page) => page.evaluate(() => (window as any).__live as string[]);
+  const clearLiveValues = (page: Page) => page.evaluate(() => { (window as any).__live = []; });
+
+  it('(g) AC-15: with Assist off, no pitch names in the live region, captions, event log or buttons during playback', async () => {
+    const { context, page, press } = await openOrchard();
+    await startCollectors(page);
+
+    await press('Digit1', 0); // Round 1 playback
+    await page.waitForFunction(
+      () => (document.getElementById('caption-display')?.textContent || '').includes('playback complete'),
+      undefined,
+      { timeout: 5000 }
+    );
+
+    const seen = await page.evaluate(() => {
+      const w = window as any;
+      w.__observers.forEach((o: MutationObserver) => o.disconnect());
+      return {
+        live: w.__live as string[],
+        captions: w.__captions as string[],
+        log: [...document.querySelectorAll('#event-log .log-entry')]
+          .slice(w.__logStart)
+          .map((e) => e.textContent || ''),
+        buttons: [...document.querySelectorAll('#choices-container button')].map(
+          (b) => `${b.textContent} | ${b.getAttribute('aria-label')}`
+        ),
+      };
+    });
+
+    expect(seen.live.length).toBeGreaterThan(0);
+    expect(seen.live).toContain('Round 1: listen to 3 bells.');
+    for (const t of seen.live) expect(t).not.toMatch(PITCH_WORDS);
+    expect(seen.captions).toContain('Bell 1 of 3');
+    for (const t of seen.captions) expect(t).not.toMatch(PITCH_WORDS);
+    expect(seen.log.some((t) => t.includes('Bell 1 of 3 rang.'))).toBe(true);
+    for (const t of seen.log) expect(t).not.toMatch(PITCH_WORDS);
+    expect(seen.buttons.length).toBeGreaterThan(0);
+    for (const t of seen.buttons) expect(t).not.toMatch(PITCH_WORDS);
 
     await context.close();
   });

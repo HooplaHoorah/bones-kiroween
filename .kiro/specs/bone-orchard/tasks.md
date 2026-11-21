@@ -206,7 +206,7 @@ Surgical changes to bring the existing Bone Orchard app into full conformance wi
     - Replace `expect(await live.textContent()).toContain('Round 3 pattern: high, middle, low, middle, high')` with `toContain('Round 3: listen to 5 bells')`
     - _Requirements: ORCH-12 (AC-13)_
 
-  - [ ] 7.6 Add test (g): AC-15 — Assist OFF pitch suppression during playback
+  - [x] 7.6 Add test (g): AC-15 — Assist OFF pitch suppression during playback
     - Start game, advance to Round 1 playback with Digit1
     - Install a `MutationObserver` on `#aria-live-announcer` to collect all non-empty `textContent` values during playback
     - Wait for the playback-complete caption to appear (poll for `'playback complete'` in caption), then stop the observer
