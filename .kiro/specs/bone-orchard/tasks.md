@@ -201,7 +201,7 @@ Surgical changes to bring the existing Bone Orchard app into full conformance wi
     - Replace `captionHas('Round 1 pattern complete: Low Bell (low), High Bell (high), Middle Bell (middle)')` with `captionHas('Round 1 playback complete')`
     - _Requirements: ORCH-12 (AC-15)_
 
-  - [ ] 7.5 Update test (f): fix Round 2 and Round 3 live-region assertions
+  - [x] 7.5 Update test (f): fix Round 2 and Round 3 live-region assertions
     - Replace `expect(await live.textContent()).toContain('Round 2 pattern: middle, low, high, middle')` with `toContain('Round 2: listen to 4 bells')`
     - Replace `expect(await live.textContent()).toContain('Round 3 pattern: high, middle, low, middle, high')` with `toContain('Round 3: listen to 5 bells')`
     - _Requirements: ORCH-12 (AC-13)_

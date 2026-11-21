@@ -337,14 +337,14 @@ describe('Playwright End-to-End Keyboard Tests (real Chromium)', () => {
 
     // Round 2: 4 bells, first attempt wrong, recover, then correct (2-1-3-2)
     await press('Digit1');
-    expect(await live.textContent()).toContain('Round 2 pattern: middle, low, high, middle');
+    expect(await live.textContent()).toContain('Round 2: listen to 4 bells');
     await press('Digit1');
     for (const k of ['Digit1', 'Digit1', 'Digit1']) await press(k, 100);
-    expect(await caption.textContent()).toContain('[3 of 4]');
+    expect(await caption.textContent()).toContain('Bell 3 of 4');
     await press('Digit1', 600);
     expect(await live.textContent()).toContain('Pattern incorrect');
     await press('Digit1'); // retry -> playback
-    expect(await live.textContent()).toContain('Round 2 pattern');
+    expect(await live.textContent()).toContain('Round 2: listen to 4 bells');
     await press('Digit1'); // -> input
     for (const k of ['Digit2', 'Digit1', 'Digit3', 'Digit2']) await press(k, 100);
     await page.waitForTimeout(500);
@@ -352,7 +352,7 @@ describe('Playwright End-to-End Keyboard Tests (real Chromium)', () => {
 
     // Round 3: 5 bells (3-2-1-2-3) -> final victory
     await press('Digit1');
-    expect(await live.textContent()).toContain('Round 3 pattern: high, middle, low, middle, high');
+    expect(await live.textContent()).toContain('Round 3: listen to 5 bells');
     await press('Digit1');
     for (const k of ['Digit3', 'Digit2', 'Digit1', 'Digit2', 'Digit3']) await press(k, 100);
     await page.waitForTimeout(500);
