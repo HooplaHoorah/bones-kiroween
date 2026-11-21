@@ -179,7 +179,7 @@ Surgical changes to bring the existing Bone Orchard app into full conformance wi
     - Add a `click` listener that toggles `assistMode`, updates `aria-pressed`, and fires the same announcement as the key A handler
     - _Requirements: ORCH-11_
 
-- [ ] 6. Checkpoint — ensure all Vitest unit tests still pass after `main.ts` and `index.html` changes
+- [x] 6. Checkpoint — ensure all Vitest unit tests still pass after `main.ts` and `index.html` changes
   - Ensure all tests pass. Ask the user if anything is unclear.
 
 - [ ] 7. Update `spike.playwright.test.ts` — align existing tests and add AC-15 through AC-18
