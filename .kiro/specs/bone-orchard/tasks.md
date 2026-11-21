@@ -182,7 +182,7 @@ Surgical changes to bring the existing Bone Orchard app into full conformance wi
 - [x] 6. Checkpoint — ensure all Vitest unit tests still pass after `main.ts` and `index.html` changes
   - Ensure all tests pass. Ask the user if anything is unclear.
 
-- [ ] 7. Update `spike.playwright.test.ts` — align existing tests and add AC-15 through AC-18
+- [x] 7. Update `spike.playwright.test.ts` — align existing tests and add AC-15 through AC-18
   - [x] 7.1 Update test (e): remove stale pitch-word assertions during Assist-OFF input
     - Remove the per-strike assertions that `captionDisplay` and `liveAnnouncer` contain `'low'` / `'high'` / `'middle'` after striking keys 1, 3, 2
     - Add assertions that captions contain `'Bell 1 of 3'`, `'Bell 2 of 3'`, `'Bell 3 of 3'` respectively, and that live region does **not** contain the pitch words `'low'`, `'middle'`, `'high'` after each strike
@@ -228,7 +228,7 @@ Surgical changes to bring the existing Bone Orchard app into full conformance wi
     - Assert `#choices-container` still contains only the three bell-strike buttons and the replay button (no extra choices rendered)
     - _Requirements: ORCH-04 (AC-17)_
 
-  - [ ] 7.9 Add test (j): AC-18 — single live-region update on final bell
+  - [x] 7.9 Add test (j): AC-18 — single live-region update on final bell
     - Advance to Round 1 input step
     - Install a `MutationObserver` on `#aria-live-announcer` recording non-empty values only
     - Strike the first two bells (Digit1, Digit3) and confirm the observer has collected 2 non-empty values (one per strike)

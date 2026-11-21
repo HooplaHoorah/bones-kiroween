@@ -523,4 +523,57 @@ describe('Playwright End-to-End Keyboard Tests (real Chromium)', () => {
 
     await context.close();
   });
+
+  it('(j) AC-18: the final bell strike causes exactly one live-region update (correct, mismatch and victory)', async () => {
+    const { context, page, press } = await openOrchard();
+    await press('Digit1'); // Round 1 playback
+    await press('Digit1', 200); // Round 1 input
+    await startCollectors(page);
+
+    // Round 1 (correct: 1-3-2): one update per non-final strike
+    await press('Digit1');
+    await press('Digit3');
+    expect(await liveValues(page)).toHaveLength(2);
+    await clearLiveValues(page);
+    await press('Digit2', 500);
+    let after = await liveValues(page);
+    expect(after).toHaveLength(1);
+    expect(after[0]).toContain('3 of 3');
+    expect(after[0]).toMatch(/correct|incorrect/);
+    expect(after[0]).toContain('Pattern correct!');
+
+    // Round 2 mismatch (1-1-1-1): exactly one update on the final strike
+    await press('Digit1'); // Round 2 playback
+    await press('Digit1', 200); // Round 2 input
+    for (const k of ['Digit1', 'Digit1', 'Digit1']) await press(k);
+    await clearLiveValues(page);
+    await press('Digit1', 500);
+    after = await liveValues(page);
+    expect(after).toHaveLength(1);
+    expect(after[0]).toContain('4 of 4');
+    expect(after[0]).toContain('Pattern incorrect');
+
+    // Recover and clear Round 2 (2-1-3-2)
+    await press('Digit1'); // retry -> Round 2 playback
+    await press('Digit1', 200); // Round 2 input
+    for (const k of ['Digit2', 'Digit1', 'Digit3']) await press(k);
+    await press('Digit2', 500);
+
+    // Round 3 victory (3-2-1-2-3): exactly one update on the final strike
+    await press('Digit1'); // Round 3 playback
+    await press('Digit1', 200); // Round 3 input
+    for (const k of ['Digit3', 'Digit2', 'Digit1', 'Digit2']) await press(k);
+    await clearLiveValues(page);
+    await press('Digit3', 500);
+    after = await liveValues(page);
+    expect(after).toHaveLength(1);
+    expect(after[0]).toContain('5 of 5');
+    expect(after[0]).toContain('Ritual complete!');
+    expect(after[0]).toContain('You have mastered the Bone Orchard');
+
+    // The victory screen still offers an accessible restart action (ORCH-10)
+    expect(await page.locator('#choices-container').textContent()).toContain('Restart Bone Orchard');
+
+    await context.close();
+  });
 });
