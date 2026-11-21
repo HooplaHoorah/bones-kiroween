@@ -309,7 +309,7 @@ describe('Playwright End-to-End Keyboard Tests (real Chromium)', () => {
     await press('Enter', 200);
     await press('Digit1'); // Round 1 playback
     const patternText = await live.textContent();
-    expect(patternText).toContain('Round 1 pattern: low, high, middle');
+    expect(patternText).toContain('Round 1: listen to 3 bells');
     // Captions name every bell with its pitch word during playback
     await captionHas('Low Bell (low)');
     await captionHas('High Bell (high)');

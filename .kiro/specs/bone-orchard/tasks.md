@@ -192,7 +192,7 @@ Surgical changes to bring the existing Bone Orchard app into full conformance wi
     - Replace `expect(await liveAnnouncer.textContent()).toContain('Enter the 3-bell sequence: low, high, middle')` with `expect(await liveAnnouncer.textContent()).toContain('Enter the 3 bells. 1 low, 2 middle, 3 high.')`
     - _Requirements: ORCH-11 (AC-13)_
 
-  - [ ] 7.3 Update test (f): fix Round 1 playback announcement assertion
+  - [x] 7.3 Update test (f): fix Round 1 playback announcement assertion
     - Replace `expect(patternText).toContain('Round 1 pattern: low, high, middle')` with `expect(patternText).toContain('Round 1: listen to 3 bells')`
     - _Requirements: ORCH-12 (AC-15)_
 
