@@ -143,7 +143,15 @@ function handleAnnouncement(announcement: Announcement): void {
   } else {
     updateLiveAnnouncer(textToSpeak);
   }
-  captionDisplay.textContent = announcement.text;
+  const isInputStepAnnouncement =
+    !!currentStep &&
+    currentStep.id.endsWith('_input') &&
+    !!currentStep.spokenCue &&
+    announcement.spokenText === currentStep.spokenCue;
+  // Task 4.5: in input steps the caption shows the canonical prompt
+  // ("Enter the N bells. 1 low, 2 middle, 3 high.") rather than the engine's list of
+  // internal choices, which would advertise keys 4-6.
+  captionDisplay.textContent = isInputStepAnnouncement ? currentStep!.spokenCue! : announcement.text;
   appendLog(`SPOKEN: ${textToSpeak}`, 'speech');
 
   if (announcement.soundCue) {
@@ -238,7 +246,7 @@ function renderInputMode(currentAssistMode: boolean): void {
     }
 
     btn.addEventListener('click', () => {
-      handleStrikeInput(cue.id, currentAssistMode);
+      handleStrikeInput(cue.id, assistMode);
     });
 
     li.appendChild(btn);

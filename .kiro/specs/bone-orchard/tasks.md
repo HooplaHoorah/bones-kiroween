@@ -120,7 +120,7 @@ Surgical changes to bring the existing Bone Orchard app into full conformance wi
     - Update every call site of `playPatternCues()` to pass `assistMode`
     - _Requirements: ORCH-12, ORCH-08 (AC-15, AC-16)_
 
-  - [-] 4.5 Update `renderInputMode()` signature and button labels for Assist mode
+  - [x] 4.5 Update `renderInputMode()` signature and button labels for Assist mode
     - Change the function signature to `function renderInputMode(currentAssistMode: boolean): void`
     - Bell strike buttons:
       - Assist ON: `aria-label` = `Strike ${cue.name} (${cue.pitchWord}), Key ${cue.keyLabel}`; button text = `Strike ${cue.name} (${cue.pitchWord}) [${cue.keyLabel}]`
