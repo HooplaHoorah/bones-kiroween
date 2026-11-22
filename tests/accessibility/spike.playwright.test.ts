@@ -580,6 +580,7 @@ describe('Playwright End-to-End Keyboard Tests (real Chromium)', () => {
     expect(after[0]).toContain('5 of 5');
     expect(after[0]).toContain('Ritual complete!');
     expect(after[0]).toContain('You have mastered the Bone Orchard');
+    expect(after[0]).toContain('Press 1 to restart.');
 
     // The victory screen still offers an accessible restart action (ORCH-10)
     expect(await page.locator('#choices-container').textContent()).toContain('Restart Bone Orchard');
@@ -702,6 +703,7 @@ describe('Playwright End-to-End Keyboard Tests (real Chromium)', () => {
     r = await finalStrike(['Digit3', 'Digit2', 'Digit1', 'Digit2', 'Digit3']);
     expect(r.liveSent).toHaveLength(1);
     expect(r.liveSent[0]).toContain('Ritual complete!');
+    expect(r.liveSent[0]).toContain('Press 1 to restart.');
     expect(r.spoken).toEqual([`SPOKEN: ${r.liveSent[0]}`]);
 
     await context.close();

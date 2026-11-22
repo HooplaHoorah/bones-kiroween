@@ -338,9 +338,9 @@ function handleStrikeInput(cueId: string, currentAssistMode: boolean): void {
 
       if (isFinalRound) {
         if (currentAssistMode) {
-          mergedString = `${pitchCap} bell, ${N} of ${N}. Ritual complete! ${narrative}. You have mastered the Bone Orchard.`;
+          mergedString = `${pitchCap} bell, ${N} of ${N}. Ritual complete! ${narrative}. You have mastered the Bone Orchard. Press 1 to restart.`;
         } else {
-          mergedString = `Bell ${N} of ${N}. Ritual complete! ${narrative}. You have mastered the Bone Orchard.`;
+          mergedString = `Bell ${N} of ${N}. Ritual complete! ${narrative}. You have mastered the Bone Orchard. Press 1 to restart.`;
         }
       } else {
         if (currentAssistMode) {
