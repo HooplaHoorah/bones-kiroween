@@ -10,6 +10,8 @@ let inputRouter: KeyboardInputRouter;
 let playerSequence: string[] = [];
 let assistMode = false;
 let skipNextAnnouncement = false;
+// True for the ~400 ms between the final strike and the result transition.
+let finalStrikePending = false;
 
 const startSection = document.getElementById('start-section') as HTMLElement;
 const startBtn = document.getElementById('start-btn') as HTMLButtonElement;
@@ -286,6 +288,9 @@ function renderInputMode(currentAssistMode: boolean): void {
 
 // Task 4.6: Assist-aware strike input with merged final-bell announcement
 function handleStrikeInput(cueId: string, currentAssistMode: boolean): void {
+  // Ignore strikes (keys 1-3 and the strike buttons) while the merged final-bell
+  // announcement is pending, so it can't be overwritten and no new attempt starts.
+  if (finalStrikePending) return;
   audio.playCue(cueId);
   playerSequence.push(cueId);
 
@@ -360,8 +365,10 @@ function handleStrikeInput(cueId: string, currentAssistMode: boolean): void {
     }
 
     playerSequence = [];
+    finalStrikePending = true;
 
     setTimeout(() => {
+      finalStrikePending = false;
       skipNextAnnouncement = true;
       if (isMatch) {
         if (round === 1) stateMachine.selectChoice('round1_success');

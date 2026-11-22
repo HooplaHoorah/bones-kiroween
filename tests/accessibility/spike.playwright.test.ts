@@ -614,4 +614,43 @@ describe('Playwright End-to-End Keyboard Tests (real Chromium)', () => {
 
     await context.close();
   });
+
+  it('(l) keys 1-3 are ignored for ~400 ms after the final strike; afterwards 1 works normally', async () => {
+    const { context, page, press } = await openOrchard();
+    const live = page.locator('#aria-live-announcer');
+    const state = () =>
+      page.evaluate(() => ({
+        live: document.getElementById('aria-live-announcer')?.textContent,
+        caption: document.getElementById('caption-display')?.textContent,
+        logCount: document.querySelectorAll('#event-log .log-entry').length,
+      }));
+
+    await press('Digit1'); // Round 1 playback
+    await press('Digit1', 200); // Round 1 input
+    await press('Digit1');
+    await press('Digit3');
+    await press('Digit2', 100); // final strike (correct)
+    const merged = await state();
+    expect(merged.live).toContain('Bell 3 of 3. Pattern correct!');
+
+    // Within 400 ms of the final strike: 1 changes nothing
+    await startCollectors(page);
+    await press('Digit1', 100);
+    expect(await state()).toEqual(merged);
+    expect(await liveValues(page)).toEqual([]);
+
+    // After 400 ms the result step is in place and 1 works normally (begins Round 2)
+    await page.waitForTimeout(400);
+    expect(await page.locator('#room-title').textContent()).toBe('Round 1 Cleared: Azure Flame');
+    await press('Digit1', 200);
+    expect(await live.textContent()).toContain('Round 2: listen to 4 bells');
+
+    // The ignored key press did not leak into the next attempt: first strike is bell 1 of 4
+    await press('Digit1', 200); // Round 2 input
+    await press('Digit2');
+    expect(await page.locator('#caption-display').textContent()).toBe('Bell 1 of 4');
+    expect(await live.textContent()).toBe('Bell 1 of 4');
+
+    await context.close();
+  });
 });
