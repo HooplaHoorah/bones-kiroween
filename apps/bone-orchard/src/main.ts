@@ -89,8 +89,15 @@ function playPatternCues(currentAssistMode: boolean): void {
           // Assist ON: bell names are spoken (live region) as well as captioned (ORCH-11, AC-16)
           captionDisplay.textContent = summary;
           updateLiveAnnouncer(summary);
+          appendLog(`SPOKEN: ${summary}`, 'speech');
         } else {
-          captionDisplay.textContent = `Round ${round} playback complete. Press 1 when ready, or R to replay.`;
+          // Assist OFF: the "Press 1 when ready" prompt must reach screen readers too
+          // (captions are aria-hidden). Sent as its own update only after playback has
+          // ended, so it never merges with "Round N: listen to N bells."
+          const prompt = `Round ${round} playback complete. Press 1 when ready, or R to replay.`;
+          captionDisplay.textContent = prompt;
+          updateLiveAnnouncer(prompt);
+          appendLog(`SPOKEN: ${prompt}`, 'speech');
         }
       }, 800);
     }

@@ -382,21 +382,29 @@ describe('Playwright End-to-End Keyboard Tests (real Chromium)', () => {
     return { context, page, press };
   }
 
-  // Records every non-empty value written to the live region and the caption.
+  // Records every non-empty value written to the live region and the caption, plus one
+  // ordered stream of both (w.__events) so tests can check what happened first.
   async function startCollectors(page: Page) {
     await page.evaluate(() => {
       const w = window as any;
       w.__live = [];
       w.__captions = [];
+      w.__events = [];
       const live = document.getElementById('aria-live-announcer')!;
       const cap = document.getElementById('caption-display')!;
       const opts = { childList: true, characterData: true, subtree: true };
       w.__observers = [
         new MutationObserver(() => {
-          if (live.textContent) w.__live.push(live.textContent);
+          if (live.textContent) {
+            w.__live.push(live.textContent);
+            w.__events.push({ kind: 'live', text: live.textContent });
+          }
         }),
         new MutationObserver(() => {
-          if (cap.textContent) w.__captions.push(cap.textContent);
+          if (cap.textContent) {
+            w.__captions.push(cap.textContent);
+            w.__events.push({ kind: 'caption', text: cap.textContent });
+          }
         }),
       ];
       w.__observers[0].observe(live, opts);
@@ -573,6 +581,36 @@ describe('Playwright End-to-End Keyboard Tests (real Chromium)', () => {
 
     // The victory screen still offers an accessible restart action (ORCH-10)
     expect(await page.locator('#choices-container').textContent()).toContain('Restart Bone Orchard');
+
+    await context.close();
+  });
+
+  it('(k) with Assist off, after playback the live region says "Press 1 when ready" with no pitch names', async () => {
+    const { context, page, press } = await openOrchard();
+    await startCollectors(page);
+    await press('Digit1', 0); // Round 1 playback
+
+    await page.waitForFunction(
+      () => (document.getElementById('aria-live-announcer')?.textContent || '').includes('Press 1 when ready'),
+      undefined,
+      { timeout: 6000 }
+    );
+    const finalLive = (await page.locator('#aria-live-announcer').textContent()) || '';
+    expect(finalLive).toContain('Press 1 when ready');
+    expect(finalLive).not.toMatch(PITCH_WORDS);
+
+    const events: { kind: string; text: string }[] = await page.evaluate(() => (window as any).__events);
+    const liveTexts = events.filter((e) => e.kind === 'live').map((e) => e.text);
+    // Two separate live updates: the start announcement, then the prompt. Neither merged into the other.
+    expect(liveTexts).toEqual([
+      'Round 1: listen to 3 bells.',
+      'Round 1 playback complete. Press 1 when ready, or R to replay.',
+    ]);
+    // The prompt is sent only after the last bell of the pattern has played
+    const lastBell = events.findIndex((e) => e.kind === 'caption' && e.text === 'Bell 3 of 3');
+    const prompt = events.findIndex((e) => e.kind === 'live' && e.text.includes('Press 1 when ready'));
+    expect(lastBell).toBeGreaterThanOrEqual(0);
+    expect(prompt).toBeGreaterThan(lastBell);
 
     await context.close();
   });
