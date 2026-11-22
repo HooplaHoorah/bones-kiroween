@@ -359,12 +359,7 @@ function handleStrikeInput(cueId: string, currentAssistMode: boolean): void {
       }
     }
 
-    // Single live-region update with the merged string, logged exactly as sent
-    lastResultAnnouncement = mergedString;
-    updateLiveAnnouncer(mergedString);
-    appendLog(`SPOKEN: ${mergedString}`, 'speech');
-
-    // Caption and log use bell-position-only text
+    // Log the bell strike before the SPOKEN line
     if (currentAssistMode) {
       captionDisplay.textContent = `${pitchCap} bell, ${N} of ${N}`;
       appendLog(`INPUT: ${pitchCap} bell, ${N} of ${N}`, 'cue');
@@ -372,6 +367,11 @@ function handleStrikeInput(cueId: string, currentAssistMode: boolean): void {
       captionDisplay.textContent = `Bell ${N} of ${N}`;
       appendLog(`Bell ${N} of ${N} rang.`, 'cue');
     }
+
+    // Single live-region update with the merged string, logged exactly as sent
+    lastResultAnnouncement = mergedString;
+    updateLiveAnnouncer(mergedString);
+    appendLog(`SPOKEN: ${mergedString}`, 'speech');
 
     playerSequence = [];
     finalStrikePending = true;

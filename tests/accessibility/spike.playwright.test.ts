@@ -680,15 +680,16 @@ describe('Playwright End-to-End Keyboard Tests (real Chromium)', () => {
         )
       );
 
-    // Strikes all but the last key, then the final key; returns the live text and the new SPOKEN log lines.
+    // Strikes all but the last key, then the final key; returns the live text, the new SPOKEN log lines, and all new log lines.
     const finalStrike = async (keys: string[]) => {
       for (const k of keys.slice(0, -1)) await press(k);
       const logStart = (await logEntries()).length;
       await startCollectors(page);
       await press(keys[keys.length - 1], 500);
       const liveSent = await liveValues(page);
-      const spoken = (await logEntries()).slice(logStart).filter((t) => t.startsWith('SPOKEN: '));
-      return { liveSent, spoken };
+      const newLogs = (await logEntries()).slice(logStart);
+      const spoken = newLogs.filter((t) => t.startsWith('SPOKEN: '));
+      return { liveSent, spoken, newLogs };
     };
 
     // Round 1 correct (1-3-2)
@@ -698,6 +699,8 @@ describe('Playwright End-to-End Keyboard Tests (real Chromium)', () => {
     expect(r.liveSent).toHaveLength(1);
     expect(r.liveSent[0]).toContain('Pattern correct!');
     expect(r.spoken).toEqual([`SPOKEN: ${r.liveSent[0]}`]);
+    expect(r.newLogs.indexOf('Bell 3 of 3 rang.')).toBe(0);
+    expect(r.newLogs.indexOf(`SPOKEN: ${r.liveSent[0]}`)).toBe(1);
 
     // Round 2 mismatch (1-1-1-1)
     await press('Digit1');
@@ -706,6 +709,8 @@ describe('Playwright End-to-End Keyboard Tests (real Chromium)', () => {
     expect(r.liveSent).toHaveLength(1);
     expect(r.liveSent[0]).toContain('Pattern incorrect');
     expect(r.spoken).toEqual([`SPOKEN: ${r.liveSent[0]}`]);
+    expect(r.newLogs.indexOf('Bell 4 of 4 rang.')).toBe(0);
+    expect(r.newLogs.indexOf(`SPOKEN: ${r.liveSent[0]}`)).toBe(1);
 
     // Recover Round 2 (2-1-3-2), then Round 3 victory (3-2-1-2-3)
     await press('Digit1');
@@ -719,6 +724,8 @@ describe('Playwright End-to-End Keyboard Tests (real Chromium)', () => {
     expect(r.liveSent[0]).toContain('Ritual complete!');
     expect(r.liveSent[0]).toContain('Press 1 to restart.');
     expect(r.spoken).toEqual([`SPOKEN: ${r.liveSent[0]}`]);
+    expect(r.newLogs.indexOf('Bell 5 of 5 rang.')).toBe(0);
+    expect(r.newLogs.indexOf(`SPOKEN: ${r.liveSent[0]}`)).toBe(1);
 
     await context.close();
   });
