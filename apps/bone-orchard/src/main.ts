@@ -146,14 +146,15 @@ function handleAnnouncement(announcement: Announcement): void {
     soundCueId === 'cue_pattern_round3';
 
   const textToSpeak = announcement.spokenText || announcement.text;
+  // The event log's SPOKEN line records exactly what is sent to the live region.
+  let spokenToLiveRegion: string | null = null;
   if (!skipLiveRegion) {
-    if (isPatternCue) {
-      // Task 4.4: the live region announces the start of playback once, with no pitch
-      // names regardless of mode.
-      updateLiveAnnouncer(`Round ${getCurrentRound()}: listen to ${getExpectedPattern().length} bells.`);
-    } else {
-      updateLiveAnnouncer(textToSpeak);
-    }
+    // Task 4.4: the live region announces the start of playback once, with no pitch
+    // names regardless of mode.
+    spokenToLiveRegion = isPatternCue
+      ? `Round ${getCurrentRound()}: listen to ${getExpectedPattern().length} bells.`
+      : textToSpeak;
+    updateLiveAnnouncer(spokenToLiveRegion);
   }
   const isInputStepAnnouncement =
     !!currentStep &&
@@ -164,7 +165,8 @@ function handleAnnouncement(announcement: Announcement): void {
   // ("Enter the N bells. 1 low, 2 middle, 3 high.") rather than the engine's list of
   // internal choices, which would advertise keys 4-6.
   captionDisplay.textContent = isInputStepAnnouncement ? currentStep!.spokenCue! : announcement.text;
-  appendLog(`SPOKEN: ${textToSpeak}`, 'speech');
+  // When skipped, the merged final-bell text was already logged by handleStrikeInput.
+  if (spokenToLiveRegion !== null) appendLog(`SPOKEN: ${spokenToLiveRegion}`, 'speech');
 
   if (announcement.soundCue) {
     appendLog(`AUDIO CUE: ${announcement.soundCue.name}`, 'cue');
@@ -352,8 +354,9 @@ function handleStrikeInput(cueId: string, currentAssistMode: boolean): void {
       }
     }
 
-    // Single live-region update with the merged string
+    // Single live-region update with the merged string, logged exactly as sent
     updateLiveAnnouncer(mergedString);
+    appendLog(`SPOKEN: ${mergedString}`, 'speech');
 
     // Caption and log use bell-position-only text
     if (currentAssistMode) {

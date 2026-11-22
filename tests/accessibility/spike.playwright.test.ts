@@ -387,6 +387,8 @@ describe('Playwright End-to-End Keyboard Tests (real Chromium)', () => {
   async function startCollectors(page: Page) {
     await page.evaluate(() => {
       const w = window as any;
+      // Re-installing (e.g. once per round) must not leave the previous observers recording too
+      (w.__observers || []).forEach((o: MutationObserver) => o.disconnect());
       w.__live = [];
       w.__captions = [];
       w.__events = [];
@@ -650,6 +652,57 @@ describe('Playwright End-to-End Keyboard Tests (real Chromium)', () => {
     await press('Digit2');
     expect(await page.locator('#caption-display').textContent()).toBe('Bell 1 of 4');
     expect(await live.textContent()).toBe('Bell 1 of 4');
+
+    await context.close();
+  });
+
+  it('(m) after a final strike, the event log SPOKEN line matches the merged live-region text (correct, mismatch, victory)', async () => {
+    const { context, page, press } = await openOrchard();
+    const logEntries = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('#event-log .log-entry')].map((e) =>
+          (e.textContent || '').replace(/^\[[^\]]*\] /, '')
+        )
+      );
+
+    // Strikes all but the last key, then the final key; returns the live text and the new SPOKEN log lines.
+    const finalStrike = async (keys: string[]) => {
+      for (const k of keys.slice(0, -1)) await press(k);
+      const logStart = (await logEntries()).length;
+      await startCollectors(page);
+      await press(keys[keys.length - 1], 500);
+      const liveSent = await liveValues(page);
+      const spoken = (await logEntries()).slice(logStart).filter((t) => t.startsWith('SPOKEN: '));
+      return { liveSent, spoken };
+    };
+
+    // Round 1 correct (1-3-2)
+    await press('Digit1');
+    await press('Digit1', 200);
+    let r = await finalStrike(['Digit1', 'Digit3', 'Digit2']);
+    expect(r.liveSent).toHaveLength(1);
+    expect(r.liveSent[0]).toContain('Pattern correct!');
+    expect(r.spoken).toEqual([`SPOKEN: ${r.liveSent[0]}`]);
+
+    // Round 2 mismatch (1-1-1-1)
+    await press('Digit1');
+    await press('Digit1', 200);
+    r = await finalStrike(['Digit1', 'Digit1', 'Digit1', 'Digit1']);
+    expect(r.liveSent).toHaveLength(1);
+    expect(r.liveSent[0]).toContain('Pattern incorrect');
+    expect(r.spoken).toEqual([`SPOKEN: ${r.liveSent[0]}`]);
+
+    // Recover Round 2 (2-1-3-2), then Round 3 victory (3-2-1-2-3)
+    await press('Digit1');
+    await press('Digit1', 200);
+    for (const k of ['Digit2', 'Digit1', 'Digit3']) await press(k);
+    await press('Digit2', 500);
+    await press('Digit1');
+    await press('Digit1', 200);
+    r = await finalStrike(['Digit3', 'Digit2', 'Digit1', 'Digit2', 'Digit3']);
+    expect(r.liveSent).toHaveLength(1);
+    expect(r.liveSent[0]).toContain('Ritual complete!');
+    expect(r.spoken).toEqual([`SPOKEN: ${r.liveSent[0]}`]);
 
     await context.close();
   });
