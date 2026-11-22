@@ -87,7 +87,10 @@ function playPatternCues(currentAssistMode: boolean): void {
         if (stateMachine.getCurrentStep().id !== playbackStepId) return;
         if (currentAssistMode) {
           const pitchList = pattern
-            .map((id) => `${ORCHARD_CUES[id].name} (${ORCHARD_CUES[id].pitchWord})`)
+            .map((id) => {
+              const pw = ORCHARD_CUES[id].pitchWord;
+              return pw.charAt(0).toUpperCase() + pw.slice(1);
+            })
             .join(', ');
           const summary = `Round ${round} pattern complete: ${pitchList}. Press 1 when ready, or R to replay.`;
           // Assist ON: bell names are spoken (live region) as well as captioned (ORCH-11, AC-16)
@@ -303,13 +306,15 @@ function handleStrikeInput(cueId: string, currentAssistMode: boolean): void {
   const round = getCurrentRound();
   const pattern = getExpectedPattern();
   const stepNum = playerSequence.length;
+  const pitchCap = cue.pitchWord.charAt(0).toUpperCase() + cue.pitchWord.slice(1);
 
   if (playerSequence.length < pattern.length) {
     // Non-final bell
     if (currentAssistMode) {
-      captionDisplay.textContent = `Struck ${cue.name} (${cue.pitchWord}) [${stepNum} of ${pattern.length}]`;
-      appendLog(`INPUT: Struck ${cue.name} (${cue.pitchWord}) [${stepNum} of ${pattern.length}]`, 'cue');
-      updateLiveAnnouncer(`${cue.pitchWord} bell struck, ${stepNum} of ${pattern.length}`);
+      const strikeLabel = `${pitchCap} bell, ${stepNum} of ${pattern.length}`;
+      captionDisplay.textContent = strikeLabel;
+      appendLog(`INPUT: ${strikeLabel}`, 'cue');
+      updateLiveAnnouncer(strikeLabel);
     } else {
       captionDisplay.textContent = `Bell ${stepNum} of ${pattern.length}`;
       appendLog(`Bell ${stepNum} of ${pattern.length} rang.`, 'cue');
@@ -324,9 +329,6 @@ function handleStrikeInput(cueId: string, currentAssistMode: boolean): void {
     const round1Narrative = 'The first headstone awakens with azure flame';
     const round2Narrative = 'Azure flame spreads across the headstones';
     const round3Narrative = 'All headstones ignite with azure flame';
-
-    // Capitalise first letter of pitchWord for Assist ON prefix
-    const pitchCap = cue.pitchWord.charAt(0).toUpperCase() + cue.pitchWord.slice(1);
 
     let mergedString: string;
     if (isMatch) {

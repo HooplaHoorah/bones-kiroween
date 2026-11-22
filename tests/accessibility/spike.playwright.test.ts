@@ -490,14 +490,28 @@ describe('Playwright End-to-End Keyboard Tests (real Chromium)', () => {
     expect(captions.length).toBe(pattern.length);
     pattern.forEach((cueId, i) => expect(captions[i]).toContain(ORCHARD_CUES[cueId].pitchWord));
 
-    // The live region speaks the bell names once playback completes
+    // The live region speaks the bell names once playback completes (concise format: "Low, High, Middle")
     await page.waitForFunction(
       () => (document.getElementById('aria-live-announcer')?.textContent || '').includes('pattern complete'),
       undefined,
       { timeout: 5000 }
     );
     const spoken = (await live.textContent()) || '';
-    for (const cueId of pattern) expect(spoken).toContain(ORCHARD_CUES[cueId].pitchWord);
+    expect(spoken).toContain('Round 1 pattern complete: Low, High, Middle.');
+    expect(spoken).not.toContain('Low Bell (low)');
+    for (const cueId of pattern) expect(spoken.toLowerCase()).toContain(ORCHARD_CUES[cueId].pitchWord);
+
+    // Assist-on strikes use one consistent pattern ("<Pitch> bell, M of N") across non-final and final bells
+    await press('Digit1', 200); // Round 1 input
+    await press('Digit1');
+    expect(await page.locator('#caption-display').textContent()).toBe('Low bell, 1 of 3');
+    expect(await live.textContent()).toBe('Low bell, 1 of 3');
+    await press('Digit3');
+    expect(await page.locator('#caption-display').textContent()).toBe('High bell, 2 of 3');
+    expect(await live.textContent()).toBe('High bell, 2 of 3');
+    await press('Digit2', 150);
+    expect(await page.locator('#caption-display').textContent()).toBe('Middle bell, 3 of 3');
+    expect((await live.textContent()) || '').toMatch(/^Middle bell, 3 of 3\. Pattern correct!/);
 
     await context.close();
   });
