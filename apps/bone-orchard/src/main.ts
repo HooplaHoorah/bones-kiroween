@@ -12,6 +12,8 @@ let assistMode = false;
 let skipNextAnnouncement = false;
 // True for the ~400 ms between the final strike and the result transition.
 let finalStrikePending = false;
+let pendingTransitionTimer: ReturnType<typeof setTimeout> | null = null;
+let lastResultAnnouncement = '';
 
 const startSection = document.getElementById('start-section') as HTMLElement;
 const startBtn = document.getElementById('start-btn') as HTMLButtonElement;
@@ -274,6 +276,7 @@ function renderInputMode(currentAssistMode: boolean): void {
   replayBtnEl.setAttribute('aria-label', 'Hear the bells again (R)');
   replayBtnEl.textContent = 'Hear the bells again (R)';
   replayBtnEl.addEventListener('click', () => {
+    if (finalStrikePending) return;
     playerSequence = [];
     const stepId = stateMachine.getCurrentStep().id;
     if (stepId === 'round1_input') {
@@ -355,6 +358,7 @@ function handleStrikeInput(cueId: string, currentAssistMode: boolean): void {
     }
 
     // Single live-region update with the merged string, logged exactly as sent
+    lastResultAnnouncement = mergedString;
     updateLiveAnnouncer(mergedString);
     appendLog(`SPOKEN: ${mergedString}`, 'speech');
 
@@ -369,8 +373,10 @@ function handleStrikeInput(cueId: string, currentAssistMode: boolean): void {
 
     playerSequence = [];
     finalStrikePending = true;
+    if (pendingTransitionTimer) clearTimeout(pendingTransitionTimer);
 
-    setTimeout(() => {
+    pendingTransitionTimer = setTimeout(() => {
+      pendingTransitionTimer = null;
       finalStrikePending = false;
       skipNextAnnouncement = true;
       if (isMatch) {
@@ -410,6 +416,12 @@ function toggleMute(): void {
 
 function handleRestart(): void {
   scheduler.cancel();
+  if (pendingTransitionTimer) {
+    clearTimeout(pendingTransitionTimer);
+    pendingTransitionTimer = null;
+  }
+  finalStrikePending = false;
+  skipNextAnnouncement = false;
   playerSequence = [];
   stateMachine.restart();
   gameSection.focus();
@@ -504,6 +516,26 @@ function startGame(): void {
         return;
       }
 
+      if (
+        (stepId === 'round1_success' ||
+          stepId === 'round2_success' ||
+          stepId === 'orchard_victory' ||
+          stepId === 'round1_retry' ||
+          stepId === 'round2_retry' ||
+          stepId === 'round3_retry') &&
+        ((e.key || '').toLowerCase() === 'r' || e.code === 'KeyR')
+      ) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (lastResultAnnouncement) {
+          updateLiveAnnouncer(lastResultAnnouncement);
+          appendLog(`SPOKEN: ${lastResultAnnouncement}`, 'speech');
+        } else {
+          stateMachine.repeatLast();
+        }
+        return;
+      }
+
       if (stepId === 'round1_input' || stepId === 'round2_input' || stepId === 'round3_input') {
         const key = (e.key || '').toLowerCase();
         const code = e.code || '';
@@ -522,8 +554,10 @@ function startGame(): void {
         } else if (key === 'r' || code === 'KeyR') {
           // Task 4.5: replay from input mode — transition to the matching playback step,
           // which triggers handleAnnouncement, which calls playPatternCues(assistMode).
+          // Guarded for ~400 ms after the final strike so R never reopens a passed round.
           e.preventDefault();
           e.stopImmediatePropagation();
+          if (finalStrikePending) return;
           playerSequence = [];
           if (stepId === 'round1_input') stateMachine.selectChoice('replay_sequence');
           else if (stepId === 'round2_input') stateMachine.selectChoice('replay_sequence2');
@@ -543,6 +577,7 @@ function startGame(): void {
   muteBtn?.addEventListener('click', toggleMute);
   assistBtn?.addEventListener('click', toggleAssist);
   repeatBtn?.addEventListener('click', () => {
+    if (finalStrikePending) return;
     const stepId = stateMachine?.getCurrentStep()?.id || '';
     if (
       stepId === 'round1_input' ||
@@ -563,6 +598,17 @@ function startGame(): void {
       } else if (replayChoice) {
         stateMachine.selectChoice(replayChoice);
       }
+    } else if (
+      (stepId === 'round1_success' ||
+        stepId === 'round2_success' ||
+        stepId === 'orchard_victory' ||
+        stepId === 'round1_retry' ||
+        stepId === 'round2_retry' ||
+        stepId === 'round3_retry') &&
+      lastResultAnnouncement
+    ) {
+      updateLiveAnnouncer(lastResultAnnouncement);
+      appendLog(`SPOKEN: ${lastResultAnnouncement}`, 'speech');
     } else {
       stateMachine.repeatLast();
     }

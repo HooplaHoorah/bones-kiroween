@@ -706,4 +706,70 @@ describe('Playwright End-to-End Keyboard Tests (real Chromium)', () => {
 
     await context.close();
   });
+
+  it('(n) R is ignored during the ~400 ms post-final-strike window, and after a passed round R repeats the result instead of reopening the passed round', async () => {
+    const { context, page, press } = await openOrchard();
+    const live = page.locator('#aria-live-announcer');
+    const state = () =>
+      page.evaluate(() => ({
+        live: document.getElementById('aria-live-announcer')?.textContent,
+        caption: document.getElementById('caption-display')?.textContent,
+        logCount: document.querySelectorAll('#event-log .log-entry').length,
+        title: document.getElementById('room-title')?.textContent,
+      }));
+
+    // Round 1: pass (1-3-2)
+    await press('Digit1'); // Round 1 playback
+    await press('Digit1', 200); // Round 1 input
+    await press('Digit1');
+    await press('Digit3');
+    await press('Digit2', 100); // final strike (correct) — within the 400 ms window
+    const mergedR1 = await state();
+    expect(mergedR1.live).toContain('Bell 3 of 3. Pattern correct!');
+    expect(mergedR1.live).toContain('Press 1 to begin Round 2.');
+
+    // Pressing R within 400 ms of the final strike is ignored completely
+    await startCollectors(page);
+    await press('KeyR', 100);
+    expect(await state()).toEqual(mergedR1);
+    expect(await liveValues(page)).toEqual([]);
+
+    // Wait for the 400 ms transition to round1_success
+    await page.waitForTimeout(400);
+    expect(await page.locator('#room-title').textContent()).toBe('Round 1 Cleared: Azure Flame');
+
+    // Pressing R on round1_success repeats the result announcement and stays on round1_success
+    await clearLiveValues(page);
+    await press('KeyR', 150);
+    expect(await page.locator('#room-title').textContent()).toBe('Round 1 Cleared: Azure Flame');
+    expect(await live.textContent()).toBe(mergedR1.live);
+    expect(await liveValues(page)).toEqual([mergedR1.live]);
+
+    // Advance to Round 2 and pass it (2-1-3-2)
+    await press('Digit1'); // Round 2 playback
+    await press('Digit1', 200); // Round 2 input
+    for (const k of ['Digit2', 'Digit1', 'Digit3']) await press(k);
+    await press('Digit2', 100); // final strike of Round 2
+    const mergedR2 = (await live.textContent()) || '';
+    expect(mergedR2).toContain('Pattern correct!');
+    expect(mergedR2).toContain('Press 1 to begin Round 3.');
+
+    // Pressing R within 400 ms of Round 2's final strike does not reopen Round 2
+    await press('KeyR', 100);
+    await page.waitForTimeout(400);
+    expect(await page.locator('#room-title').textContent()).toBe('Round 2 Cleared: Ethereal Flame Spreads');
+
+    // Pressing R after Round 2 passed repeats the Round 2 result and never reopens Round 2
+    await startCollectors(page);
+    await press('KeyR', 150);
+    expect(await page.locator('#room-title').textContent()).toBe('Round 2 Cleared: Ethereal Flame Spreads');
+    expect(await live.textContent()).toBe(mergedR2);
+    expect(await liveValues(page)).toEqual([mergedR2]);
+
+    // Pressing 1 advances cleanly to Round 3 playback
+    await press('Digit1', 200);
+    expect(await live.textContent()).toContain('Round 3: listen to 5 bells');
+
+    await context.close();
+  });
 });
