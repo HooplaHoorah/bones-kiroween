@@ -5,6 +5,9 @@
   "description": "BONES — Accessibility-first horror game engine and interactive experiences for Kiroween 2026",
   "author": "Richard Allan Morgan <richard@hooplahoorah.com>",
   "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
   "workspaces": [
     "packages/*",
     "apps/*"
