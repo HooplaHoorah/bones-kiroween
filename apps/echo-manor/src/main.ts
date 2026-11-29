@@ -89,7 +89,7 @@ function renderChoices(): void {
   if (choices.length === 0) {
     if (stateMachine.getCurrentStep().isTerminal) {
       const victoryItem = document.createElement('li');
-      victoryItem.textContent = 'Spike Completed! You have escaped the room.';
+      victoryItem.textContent = 'Echo Manor Completed! You have escaped Echo Manor.';
       victoryItem.style.color = '#ffd166';
       victoryItem.style.fontWeight = 'bold';
       victoryItem.style.padding = '1rem';
